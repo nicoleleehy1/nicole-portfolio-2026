@@ -13,6 +13,7 @@
   --panel: rgba(3, 10, 12, 0.94);
   --serif: var(--font-fraunces), Georgia, "Times New Roman", serif;
   --mono: var(--font-plex-mono), ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --grotesk: var(--font-inter), "Helvetica Neue", Arial, sans-serif;
   --sans: var(--serif);
   --display: var(--serif);
   /* Container gutter; scrims bleed out by the same amount so text stays aligned */
@@ -1393,10 +1394,10 @@ html:has(.peek[open]) { overflow: hidden; }
 
 /* ── Playground: experiment on the left, learning notes on the right ── */
 /* Stays in the page column, so the content lines up with the nav ("Nicole Lee" to the theme toggle) */
-/* Playground is set entirely in the site serif, labels and buttons included */
+/* Playground is set in the site serif; the experiment controls (readouts, buttons, speed, presets) use the mono like /projects */
 .pg-section,
 .pg-section .page-title,
-.pg-section :is(.pg-nav-item, .pg-btn, .pg-readout, .pg-speed, .pg-notes-title, .pg-notes-body h3) {
+.pg-section :is(.pg-nav-item, .pg-notes-title, .pg-notes-body h3) {
   font-family: var(--serif);
 }
 .pg-intro { max-width: 40rem; margin-bottom: 1.75rem; font-size: 0.92rem; }
@@ -1580,10 +1581,6 @@ html:has(.peek[open]) { overflow: hidden; }
 .pg-list li::marker { color: var(--muted); }
 
 /* ── Playground lab stages: the canvas, its hint and readout, and the control panel under it ── */
-/* set in the site serif inside the playground, like the Game of Life controls */
-.pg-section :is(.lab-btn, .lab-label, .lab-readout, .lab-slider output, .lab-table th) {
-  font-family: var(--serif);
-}
 .lab-frame {
   position: relative;
   border: 1px solid var(--edge);
@@ -1713,6 +1710,11 @@ html:has(.peek[open]) { overflow: hidden; }
 .pg-cite { margin-top: 1.4rem; font-size: 0.78rem; color: var(--muted); }
 /* link from each experiment's initial thoughts to its section of the playground thoughts writing */
 .pg-more { margin-top: 1rem; font-size: 0.85rem; }
+/* a playground experiment embedded live in a post (playground thoughts): undo the prose table and caption styling */
+.prose .pg-embed { margin-bottom: 0.9rem; text-align: left; }
+.prose .pg-embed table { line-height: inherit; }
+.prose .pg-embed th,
+.prose .pg-embed td { border: none; border-bottom: 1px solid var(--rule); min-width: 0; vertical-align: baseline; }
 
 /* "what i've been up to": a project's stack under its name, and a button to its popup */
 .prose p.post-stack {
@@ -1739,3 +1741,184 @@ html:has(.peek[open]) { overflow: hidden; }
   background: rgba(var(--glow), 0.08);
   text-shadow: none;
 }
+
+/* ── Blog post page (not the /blog front page): editorial layout ──
+   full screen width; header over a full-width hairline, then a sticky left rail (title, contents,
+   reading progress, share) beside a centred reading column. Body text in Inter, serif titles. */
+.blog-post.scrim {
+  --rail: clamp(13rem, 20vw, 17rem);
+  --post-col: 680px;
+  --post-gap: clamp(2rem, 5vw, 5rem);
+  width: 100vw;
+  margin-inline: 0;
+  left: 50%;
+  translate: -50% 0;
+  padding-inline: clamp(1.25rem, 3.5vw, 4rem);
+}
+.post-head {
+  padding-left: calc(var(--rail) + var(--post-gap));
+  padding-bottom: 3.25rem;
+  position: relative;
+}
+/* hairline across the whole screen under the header */
+.post-head::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 100vw;
+  translate: -50% 0;
+  border-bottom: 1px solid var(--rule);
+}
+.post-head > * { max-width: 52rem; }
+.post-head .back-link { display: inline-block; margin-bottom: 2.5rem; }
+.post-body {
+  display: grid;
+  /* empty third column mirrors the rail, so the writing block sits in the centre of the screen */
+  grid-template-columns: var(--rail) minmax(0, 1fr) var(--rail);
+  gap: var(--post-gap);
+  padding-top: 4rem;
+}
+.post-main > * { max-width: var(--post-col); margin-inline: auto; }
+.post-rail { position: relative; }
+.post-rail-inner {
+  position: sticky;
+  top: 2rem;
+  height: calc(100vh - 4rem);
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.post-rail-title {
+  font-family: var(--serif);
+  font-size: 1.05rem;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  color: var(--ink-strong);
+  opacity: 0;
+  translate: 0 -4px;
+  transition: opacity 0.25s ease, translate 0.25s ease;
+  margin-bottom: -0.5rem;
+}
+.post-rail-title.is-shown { opacity: 1; translate: 0 0; }
+.post-rail-label {
+  font: 400 0.7rem/1.5 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--faint);
+  margin-bottom: 0.9rem;
+}
+.post-tree li { position: relative; padding-left: 1.3rem; }
+.post-tree li + li { margin-top: 0.45rem; }
+.post-tree li::before {
+  content: "\2514";
+  position: absolute;
+  left: 0.15rem;
+  top: -0.05rem;
+  font: 400 0.72rem/1.6 var(--mono);
+  color: var(--faint);
+}
+.post-tree :is(a, button) {
+  font: 400 0.74rem/1.6 var(--mono);
+  color: var(--muted);
+  text-decoration: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+  transition: color 0.15s ease;
+}
+.post-tree :is(a, button):hover { color: var(--ink-strong); }
+.post-tree a.is-active { color: var(--ink-strong); font-weight: 500; }
+.post-progress { display: flex; align-items: center; gap: 0.75rem; }
+.post-progress-ticks { display: flex; gap: 2px; height: 0.7rem; }
+.post-progress-ticks i { width: 2px; background: var(--rule); }
+.post-progress-ticks i.on { background: var(--ink-strong); }
+.post-progress-pct { font: 400 0.72rem/1 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.post-share { margin-top: auto; padding-bottom: 0.5rem; }
+.blog-post .prose h2[id] { scroll-margin-top: 2.5rem; }
+@media (max-width: 900px) {
+  .post-head { padding-left: 0; }
+  .post-body { grid-template-columns: minmax(0, 1fr); padding-top: 2.5rem; }
+  .post-rail { display: none; }
+}
+.post-kicker {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1.05rem;
+  color: var(--muted);
+  margin-bottom: 0.6rem;
+}
+.post-title {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(2rem, 5vw, 2.8rem);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  color: var(--ink-strong);
+  max-width: 18em;
+}
+.post-deck {
+  font-family: var(--grotesk);
+  font-size: 1.06rem;
+  line-height: 1.6;
+  letter-spacing: -0.012em;
+  color: var(--muted);
+  margin-top: 1.35rem;
+  max-width: 48rem;
+}
+.post-note { font-style: italic; margin-top: 0.6rem; }
+.post-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem 2.75rem;
+  margin-top: 2.25rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--rule);
+}
+.post-meta dt {
+  font: 400 0.7rem/1.5 var(--mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.post-meta dd {
+  font-family: var(--grotesk);
+  font-size: 0.94rem;
+  letter-spacing: -0.01em;
+  color: var(--ink-strong);
+  margin-top: 0.3rem;
+}
+.post-meta a { color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--edge); }
+.blog-post .writing-art { max-width: var(--post-col); }
+.blog-post .prose {
+  font-family: var(--grotesk);
+  font-size: 1.06rem;
+  line-height: 1.7;
+  letter-spacing: -0.011em;
+  color: var(--ink);
+  max-width: var(--post-col);
+  margin-top: 0;
+}
+.blog-post .prose > * + * { margin-top: 1.25rem; }
+.blog-post .prose :is(h2, h3, h4) {
+  font-family: var(--serif);
+  font-weight: 400;
+  color: var(--ink-strong);
+}
+.blog-post .prose h2 { font-size: 1.7rem; line-height: 1.22; letter-spacing: -0.02em; margin-top: 4.5rem; margin-bottom: -0.25rem; }
+.blog-post .prose h3 { font-size: 1.25rem; line-height: 1.35; letter-spacing: -0.012em; margin-top: 2.75rem; margin-bottom: -0.5rem; }
+.blog-post .prose h4 { font-size: 1.06rem; margin-top: 2rem; }
+.blog-post .prose a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--edge);
+}
+.blog-post .prose a:hover { text-decoration-color: currentColor; }
+.blog-post .prose figcaption { font-size: 0.875rem; line-height: 1.6; color: var(--muted); }
+.blog-post .prose blockquote { border-left-color: var(--rule); font-style: italic; }

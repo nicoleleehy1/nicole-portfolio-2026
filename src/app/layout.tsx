@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import { Fraunces, IBM_Plex_Mono } from "next/font/google";
+import { Fraunces, IBM_Plex_Mono, Inter } from "next/font/google";
 import { Nav } from "../components/nav";
 import { Footer } from "../components/footer";
 import { LiveClock } from "../components/live-clock";
@@ -18,13 +18,19 @@ const plexMono = IBM_Plex_Mono({
   variable: "--font-plex-mono",
 });
 
+// clean grotesk, trying it out for the playground notes
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+});
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${fraunces.variable} ${plexMono.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${fraunces.variable} ${plexMono.variable} ${inter.variable}`} suppressHydrationWarning>
       <head>
         {/* apply a saved light-mode choice before first paint, so the page never flashes dark */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
