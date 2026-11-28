@@ -1,10 +1,11 @@
 "use client";
 import type { ComponentType } from "react";
 import dynamic from "next/dynamic";
+import type { LabProps } from "./controls";
 
 // Canvas and WebGL code only runs in the browser, and each experiment ships as its own chunk.
 const loading = () => <div className="lab-loading" aria-hidden="true" />;
-export const LABS: Record<string, ComponentType> = {
+export const LABS: Record<string, ComponentType<LabProps>> = {
   "cellular-automata": dynamic(() => import("./labs/automata"), { ssr: false, loading }),
   "neural-ca": dynamic(() => import("./labs/neural-ca"), { ssr: false, loading }),
   boids: dynamic(() => import("./labs/boids"), { ssr: false, loading }),

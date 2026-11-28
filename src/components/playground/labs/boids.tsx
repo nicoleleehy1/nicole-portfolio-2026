@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { css, fit2d, type Engine, type Palette } from "@/lib/playground/runtime";
-import { Buttons, Slider, Stage, Toggle, useSim } from "../controls";
+import { Buttons, Slider, Stage, Toggle, useSim, type LabProps } from "../controls";
 
 type Params = { separation: number; alignment: number; cohesion: number; count: number; radius: number; trails: boolean };
 
@@ -226,10 +226,10 @@ const create = (canvas: HTMLCanvasElement) => {
   return flock;
 };
 
-export default function Boids() {
+export default function Boids({ preset }: LabProps) {
   const { canvasRef, stage, simRef } = useSim(create);
   const [separation, setSeparation] = useState(1.5);
-  const [alignment, setAlignment] = useState(1);
+  const [alignment, setAlignment] = useState(preset === "no-alignment" ? 0 : 1);
   const [cohesion, setCohesion] = useState(1);
   const [count, setCount] = useState(220);
   const [radius, setRadius] = useState(46);

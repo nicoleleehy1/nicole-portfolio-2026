@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { PixelBuffer, fit2d, mix, rng, type Engine, type Palette, type RGB } from "@/lib/playground/runtime";
-import { Btn, Buttons, Choice, Slider, Stage, useSim } from "../controls";
+import { Btn, Buttons, Choice, Slider, Stage, useSim, type LabProps } from "../controls";
 
 const W = 200;
 const H = 125;
@@ -28,6 +28,8 @@ class SandWorld implements Engine {
   private gy = 0;
   material: Material = SAND;
   brush = 4;
+  // what reset() builds: the ledges and basin, or a finished sand pile next to a basin of water
+  scene: "landscape" | "pile-and-basin" = "landscape";
 
   constructor(private canvas: HTMLCanvasElement) {
     this.landscape();
@@ -39,7 +41,36 @@ class SandWorld implements Engine {
 
   // a few stone ledges and a basin to pour things onto
   reset() {
-    this.landscape();
+    if (this.scene === "pile-and-basin") this.pileAndBasin();
+    else this.landscape();
+  }
+
+  // a 45° sand pile on the left, and a stone basin on the right already holding level water
+  pileAndBasin() {
+    this.clear();
+    const peak = 38;
+    for (let dy = 0; dy < peak; dy++) for (let dx = -dy; dx <= dy; dx++) this.put(60 + dx, H - peak + dy, SAND);
+    const wall = (x0: number, y0: number, x1: number, y1: number) => {
+      const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+      for (let s = 0; s <= n; s++) {
+        const cx = x0 + ((x1 - x0) * s) / n;
+        const cy = y0 + ((y1 - y0) * s) / n;
+        for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) if (x * x + y * y <= 5) this.put(Math.round(cx + x), Math.round(cy + y), STONE);
+      }
+    };
+    wall(110, 72, 116, 112);
+    wall(116, 112, 174, 112);
+    wall(174, 112, 180, 72);
+    // fill between the inner faces of the two walls
+    for (let y = 84; y < 110; y++) {
+      let l = 100;
+      while (l < W / 2 + 60 && this.cell[y * W + l] !== STONE) l++;
+      while (this.cell[y * W + l] === STONE) l++;
+      let r = 190;
+      while (r > l && this.cell[y * W + r] !== STONE) r--;
+      while (r > l && this.cell[y * W + r] === STONE) r--;
+      for (let x = l; x <= r; x++) this.put(x, y, WATER);
+    }
   }
 
   landscape() {
@@ -194,10 +225,17 @@ class SandWorld implements Engine {
 
 const create = (canvas: HTMLCanvasElement) => new SandWorld(canvas);
 
-export default function Sand() {
+export default function Sand({ preset }: LabProps) {
   const { canvasRef, stage, simRef } = useSim(create);
   const [material, setMaterial] = useState<Material>(SAND);
   const [brush, setBrush] = useState(4);
+
+  useEffect(() => {
+    const sim = simRef.current;
+    if (!sim || preset !== "pile-and-basin") return;
+    sim.scene = "pile-and-basin";
+    sim.reset();
+  }, [preset, simRef]);
 
   useEffect(() => {
     const sim = simRef.current;

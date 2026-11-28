@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { css, fit2d, mix, rng, type Engine, type Palette } from "@/lib/playground/runtime";
-import { Btn, Buttons, Choice, Slider, Stage, useSim } from "../controls";
+import { Btn, Buttons, Choice, Slider, Stage, useSim, type LabProps } from "../controls";
 
 const COLS = 40;
 const ROWS = 25;
@@ -145,6 +145,8 @@ class Pathfinder implements Engine {
   algorithm: Algorithm = "astar";
   brush: typeof WALL | typeof MUD = WALL;
   speed = 3;
+  // what reset() lays out: scattered walls and mud, or one cup-shaped wall opening toward the start
+  scene: "scatter" | "cup" = "scatter";
   onResult?: (algorithm: Algorithm, r: Result) => void;
 
   constructor(private canvas: HTMLCanvasElement) {
@@ -182,11 +184,20 @@ class Pathfinder implements Engine {
     this.refresh();
   }
 
+  // the trap for greedy search: a wall that wraps around the straight line from start to goal
+  cup() {
+    this.cells.fill(OPEN);
+    for (let x = 15; x <= 22; x++) this.cells[6 * COLS + x] = this.cells[18 * COLS + x] = WALL;
+    for (let y = 6; y <= 18; y++) this.cells[y * COLS + 22] = WALL;
+    this.refresh();
+  }
+
   // default start and goal, fresh obstacles, and the search replayed from the beginning
   reset() {
     this.start = 12 * COLS + 5;
     this.goal = 12 * COLS + 34;
-    this.scatter();
+    if (this.scene === "cup") this.cup();
+    else this.scatter();
     this.play();
   }
 
@@ -341,12 +352,20 @@ class Pathfinder implements Engine {
 
 const create = (canvas: HTMLCanvasElement) => new Pathfinder(canvas);
 
-export default function Pathfinding() {
+export default function Pathfinding({ preset }: LabProps) {
   const { canvasRef, stage, simRef } = useSim(create);
-  const [algorithm, setAlgorithm] = useState<Algorithm>("astar");
+  const [algorithm, setAlgorithm] = useState<Algorithm>(preset === "cup" ? "greedy" : "astar");
   const [brush, setBrush] = useState<typeof WALL | typeof MUD>(WALL);
   const [speed, setSpeed] = useState(3);
   const [results, setResults] = useState<Partial<Record<Algorithm, Result>>>({});
+
+  // runs before the effect below starts the search, so the first run is on the cup
+  useEffect(() => {
+    const sim = simRef.current;
+    if (!sim || preset !== "cup") return;
+    sim.scene = "cup";
+    sim.cup();
+  }, [preset, simRef]);
 
   useEffect(() => {
     const sim = simRef.current;

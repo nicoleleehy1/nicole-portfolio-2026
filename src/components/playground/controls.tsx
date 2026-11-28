@@ -2,6 +2,9 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { mount, type Engine, type Mounted } from "@/lib/playground/runtime";
 
+// Optional starting scene for an experiment, e.g. when it's embedded in a blog post next to the text about that state.
+export type LabProps = { preset?: string };
+
 // The pause / reset controls every experiment shares.
 export type StageHandle = {
   paused: boolean;

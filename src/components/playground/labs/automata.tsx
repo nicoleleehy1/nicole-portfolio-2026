@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { PixelBuffer, fit2d, mix, rng, type Engine, type Palette } from "@/lib/playground/runtime";
-import { Btn, Buttons, Choice, Slider, Stage, useSim } from "../controls";
+import { Btn, Buttons, Choice, Slider, Stage, useSim, type LabProps } from "../controls";
 
 const W = 161;
 const H = 100;
@@ -102,9 +102,9 @@ class Automaton implements Engine {
 const create = (canvas: HTMLCanvasElement) => new Automaton(canvas);
 const PATTERNS = [7, 6, 5, 4, 3, 2, 1, 0];
 
-export default function Automata() {
+export default function Automata({ preset }: LabProps) {
   const { canvasRef, stage, simRef } = useSim(create);
-  const [rule, setRule] = useState(30);
+  const [rule, setRule] = useState(preset === "rule-90" ? 90 : 30);
   const [speed, setSpeed] = useState(40);
 
   useEffect(() => {

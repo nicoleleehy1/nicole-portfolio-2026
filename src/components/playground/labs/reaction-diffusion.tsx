@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { PixelBuffer, fit2d, mix, ramp, rng, type Engine, type Palette } from "@/lib/playground/runtime";
-import { Btn, Buttons, Choice, Slider, Stage, useSim } from "../controls";
+import { Btn, Buttons, Choice, Slider, Stage, useSim, type LabProps } from "../controls";
 
 const W = 224;
 const H = 140;
@@ -35,6 +35,8 @@ class GrayScott implements Engine {
   speed = 10;
   brush = 4;
   erase = false;
+  // what reset() seeds: random blobs, or one painted line across the middle
+  scene: "blobs" | "line" = "blobs";
 
   constructor(private canvas: HTMLCanvasElement) {
     this.reset();
@@ -47,6 +49,10 @@ class GrayScott implements Engine {
 
   reset() {
     this.clear();
+    if (this.scene === "line") {
+      for (let x = 10; x < W - 20; x++) this.dab(x, H / 2, 4, false);
+      return;
+    }
     const r = rng();
     for (let n = 0; n < 14; n++) this.dab(r() * W, r() * H, 3 + r() * 4, false);
   }
@@ -137,7 +143,7 @@ class GrayScott implements Engine {
 
 const create = (canvas: HTMLCanvasElement) => new GrayScott(canvas);
 
-export default function ReactionDiffusion() {
+export default function ReactionDiffusion({ preset: scene }: LabProps) {
   const { canvasRef, stage, simRef } = useSim(create);
   const [preset, setPreset] = useState<Preset | "custom">("spots");
   const [f, setF] = useState<number>(PRESETS.spots.f);
@@ -145,6 +151,13 @@ export default function ReactionDiffusion() {
   const [speed, setSpeed] = useState(10);
   const [brush, setBrush] = useState(4);
   const [tool, setTool] = useState<"paint" | "erase">("paint");
+
+  useEffect(() => {
+    const sim = simRef.current;
+    if (!sim || scene !== "line") return;
+    sim.scene = "line";
+    sim.reset();
+  }, [scene, simRef]);
 
   useEffect(() => {
     const sim = simRef.current;

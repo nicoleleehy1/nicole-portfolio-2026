@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { PixelBuffer, css, fit2d, mix, ramp, type Engine, type Palette } from "@/lib/playground/runtime";
-import { Btn, Buttons, Choice, Slider, Stage, useSim } from "../controls";
+import { Btn, Buttons, Choice, Slider, Stage, useSim, type LabProps } from "../controls";
 
 const GW = 200;
 const GH = 125;
@@ -27,6 +27,8 @@ class WaveTank implements Engine {
   private diverging: Uint8ClampedArray = new Uint8ClampedArray(768);
   private energy: Uint8ClampedArray = new Uint8ClampedArray(768);
   view: View = "ripples";
+  // the layout reset() returns to
+  home: "pair" | "line" = "pair";
   onSelect?: (s: Selection) => void;
 
   constructor(private canvas: HTMLCanvasElement) {
@@ -58,7 +60,7 @@ class WaveTank implements Engine {
 
   reset() {
     this.t = 0;
-    this.preset("pair");
+    this.preset(this.home);
   }
 
   setFreq(freq: number, all = false) {
@@ -164,16 +166,21 @@ class WaveTank implements Engine {
 
 const create = (canvas: HTMLCanvasElement) => new WaveTank(canvas);
 
-export default function Waves() {
+export default function Waves({ preset }: LabProps) {
   const { canvasRef, stage, simRef } = useSim(create);
-  const [view, setView] = useState<View>("ripples");
+  const beam = preset === "beam";
+  const [view, setView] = useState<View>(beam ? "intensity" : "ripples");
   const [sel, setSel] = useState<Selection>({ index: 0, freq: 1.2, count: 2 });
 
   useEffect(() => {
     const sim = simRef.current;
     if (!sim) return;
     sim.onSelect = setSel;
-  }, [simRef]);
+    if (beam) {
+      sim.home = "line";
+      sim.preset("line");
+    }
+  }, [beam, simRef]);
   useEffect(() => {
     if (simRef.current) simRef.current.view = view;
   }, [view, simRef]);

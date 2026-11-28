@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { css, fit2d, type Engine, type Palette } from "@/lib/playground/runtime";
 import { perlin3 } from "@/lib/playground/noise";
-import { Buttons, Choice, Slider, Stage, Toggle, useSim } from "../controls";
+import { Buttons, Choice, Slider, Stage, Toggle, useSim, type LabProps } from "../controls";
 
 type Field = "noise" | "curl" | "swirls";
 type Params = { field: Field; scale: number; count: number; trail: number; speed: number; evolve: number; arrows: boolean };
@@ -176,13 +176,14 @@ class FlowField implements Engine {
 
 const create = (canvas: HTMLCanvasElement) => new FlowField(canvas);
 
-export default function FlowFields() {
+export default function FlowFields({ preset }: LabProps) {
   const { canvasRef, stage, simRef } = useSim(create);
   const [field, setField] = useState<Field>("noise");
   const [scale, setScale] = useState(1);
   const [count, setCount] = useState(2500);
-  const [trail, setTrail] = useState(0.92);
-  const [speed, setSpeed] = useState(1);
+  const rivers = preset === "rivers";
+  const [trail, setTrail] = useState(rivers ? 0.97 : 0.92);
+  const [speed, setSpeed] = useState(rivers ? 0.6 : 1);
   const [evolve, setEvolve] = useState(0.3);
   const [arrows, setArrows] = useState(false);
 

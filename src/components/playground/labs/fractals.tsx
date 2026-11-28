@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
 import { css, fit2d, mix, type Engine, type Palette, type RGB } from "@/lib/playground/runtime";
-import { Btn, Buttons, Choice, Slider, Stage, Toggle, useSim } from "../controls";
+import { Btn, Buttons, Choice, Slider, Stage, Toggle, useSim, type LabProps } from "../controls";
 
 type Mode = "mandelbrot" | "tree";
 
@@ -200,7 +200,7 @@ class Mandelbrot implements Engine {
 
 const createMandelbrot = (canvas: HTMLCanvasElement) => new Mandelbrot(canvas);
 
-function MandelbrotView({ modes }: { modes: ReactNode }) {
+function MandelbrotView({ modes, preset }: { modes: ReactNode; preset?: string }) {
   const { canvasRef, stage, simRef } = useSim(createMandelbrot);
   const [iterations, setIterations] = useState(300);
   const [zoom, setZoom] = useState({ zoom: 1, limit: false });
@@ -211,7 +211,8 @@ function MandelbrotView({ modes }: { modes: ReactNode }) {
     if (!sim) return;
     sim.onZoom = (z, limit) => setZoom({ zoom: z, limit });
     if (!sim.supported) queueMicrotask(() => setSupported(false));
-  }, [simRef]);
+    if (preset === "seahorse") sim.goTo("seahorse");
+  }, [preset, simRef]);
   useEffect(() => {
     const sim = simRef.current;
     if (!sim) return;
@@ -335,13 +336,15 @@ class Tree implements Engine {
 
 const createTree = (canvas: HTMLCanvasElement) => new Tree(canvas);
 
-function TreeView({ modes }: { modes: ReactNode }) {
+function TreeView({ modes, preset }: { modes: ReactNode; preset?: string }) {
   const { canvasRef, stage, simRef } = useSim(createTree);
-  const [angle, setAngle] = useState(24);
-  const [ratio, setRatio] = useState(0.72);
+  // the h-tree: branches at right angles, each 70% of its parent, no wander or wind
+  const h = preset === "h-tree";
+  const [angle, setAngle] = useState(h ? 90 : 24);
+  const [ratio, setRatio] = useState(h ? 0.7 : 0.72);
   const [depth, setDepth] = useState(11);
-  const [wander, setWander] = useState(0.25);
-  const [sway, setSway] = useState(true);
+  const [wander, setWander] = useState(h ? 0 : 0.25);
+  const [sway, setSway] = useState(!h);
 
   useEffect(() => {
     if (simRef.current) simRef.current.params = { angle, ratio, depth, wander, sway };
@@ -361,8 +364,8 @@ function TreeView({ modes }: { modes: ReactNode }) {
   );
 }
 
-export default function Fractals() {
-  const [mode, setMode] = useState<Mode>("mandelbrot");
+export default function Fractals({ preset }: LabProps) {
+  const [mode, setMode] = useState<Mode>(preset === "h-tree" ? "tree" : "mandelbrot");
   const modes = (
     <Choice
       label="Fractal"
@@ -375,5 +378,5 @@ export default function Fractals() {
     />
   );
   // each view owns its own canvas: a canvas can't switch between WebGL and 2D once it has a context
-  return mode === "mandelbrot" ? <MandelbrotView key="m" modes={modes} /> : <TreeView key="t" modes={modes} />;
+  return mode === "mandelbrot" ? <MandelbrotView key="m" modes={modes} preset={preset} /> : <TreeView key="t" modes={modes} preset={preset} />;
 }

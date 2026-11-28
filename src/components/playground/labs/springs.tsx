@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { css, fit2d, mix, type Engine, type Palette } from "@/lib/playground/runtime";
-import { Buttons, Choice, Slider, Stage, Toggle, useSim } from "../controls";
+import { Buttons, Choice, Slider, Stage, Toggle, useSim, type LabProps } from "../controls";
 
 type Scene = "cloth" | "rope" | "soft";
 type Stick = { a: number; b: number; len: number; stiff: number; alive: boolean };
@@ -282,12 +282,12 @@ class SpringWorld implements Engine {
 
 const create = (canvas: HTMLCanvasElement) => new SpringWorld(canvas);
 
-export default function Springs() {
+export default function Springs({ preset }: LabProps) {
   const { canvasRef, stage, simRef } = useSim(create);
   const [scene, setScene] = useState<Scene>("cloth");
   const [gravity, setGravity] = useState(1);
   const [stiffness, setStiffness] = useState(0.5);
-  const [tear, setTear] = useState(false);
+  const [tear, setTear] = useState(preset === "tear");
 
   useEffect(() => {
     simRef.current?.set({ scene, gravity, stiffness, tear });
