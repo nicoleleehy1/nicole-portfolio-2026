@@ -5,19 +5,36 @@ summary: "ongoing notes and research that pick up where each playground experime
 kind: "notes"
 ---
 
+import { Experiment } from "@/components/playground/embed";
+import { PatternCatalogue } from "@/components/life/pattern-catalogue";
+
 these are my running notes on the experiments in the [playground](/playground). each section picks up where that experiment's initial thoughts end, with the papers i've been reading, patterns i've noticed while playing with them, and questions i haven't answered yet.
 
 <h2 id="game-of-life">conway's game of life</h2>
 
 the turing completeness proof was first sketched in berlekamp, conway and guy's *winning ways* in 1982, using glider streams as wires and collisions as logic gates. it took until 2000 for paul rendell to actually build a working turing machine inside life. people have gone further since: the otca metapixel (2006) is a huge block of life that acts like a single life cell, so you can tile them and run the game of life inside the game of life.
 
+before any of that, though, it's worth cataloguing what the rules actually make. after a few hundred generations almost everything left on the grid is one of four things: shapes that never change again, shapes that come back to themselves in place, shapes that come back to themselves somewhere else, and shapes that are still working. nobody wrote that taxonomy into the four rules. it falls out of them, and it's short enough to list.
+
+<PatternCatalogue n={1} />
+
 leaving a random soup running, it almost always settles into the same few leftovers: blocks, beehives, loaves and blinkers. the life community calls this "ash", and catalogues of billions of soups show the same objects showing up in roughly the same proportions every time. it makes the rare stuff feel even rarer.
+
+the numbers behind that: a soup that starts about a third of its cells alive burns down to roughly three percent alive, and blocks, blinkers and beehives make up the large majority of what is left. so "what does life do" has an empirical answer and not only a theoretical one.
+
+the catalogue has a speed limit sitting in it. a cell only ever sees its eight neighbours, so nothing can propagate faster than one cell per generation, and in practice nothing gets close to that: the glider moves one cell diagonally every four generations, and the fastest spaceships manage two cells sideways every four. that's the c/2 limit, and it's why a glider is the thing everyone builds with. it is the cheapest object that carries information from one place to another, so a stream of them is a wire and a collision between two streams is a gate.
+
+the long-running starts are the ones i can't reason about at all. five cells, arranged as an r-pentomino, run for 1,103 generations before they settle; the same five cells moved one square apart die in twenty. there is no shortcut for telling those apart: because life is turing complete, asking whether an arbitrary pattern ever dies out is undecidable in general, so the only honest way to answer is to run it and see. diehard is the sharpest version of that, seven cells that vanish completely, but only after 130 generations.
+
+the mirror image of the ash catalogue is the set of configurations the rules can never produce at all, the gardens of eden. they were proven to exist before anyone had one in hand, and the first explicit example turned up in 1971; the smallest found since fits inside a ten by ten box. so some of the states i can draw by clicking cells are states the simulation would never have reached on its own.
+
+one caveat about my grid, which the catalogue above shows: it wraps at the edges, so the long-running starts eventually run into the debris they left behind, and the r-pentomino doesn't give the textbook 1,103 generations there. a glider that leaves the right edge comes back on the left and crashes into its own ash. on an unbounded plane it just keeps going, which is exactly why those numbers are quoted for an unbounded plane.
 
 on highlife: the pattern that copies itself there is the replicator, found by nathan thompson in 1994. life itself didn't get a self-replicating pattern until andrew wade's "gemini" in 2010, which is enormous by comparison. and on making it faster, my "only check cells near something alive" idea is the simple version of what bill gosper did with hashlife (1984). it stores repeating chunks of the grid in a tree and remembers how they evolve, so it can skip ahead billions of generations on patterns like the gun.
 
 <figure>
-  <img src="/writings/playground-thoughts/gol-ash.png" alt="game of life grid after a random start, mostly small still lifes and blinkers" />
-  <figcaption>a random soup after a couple thousand generations: mostly blocks, beehives and blinkers, with one patch still burning.</figcaption>
+  <Experiment slug="game-of-life" />
+  <figcaption>press play on the random soup and give it a couple thousand generations: it settles into mostly blocks, beehives and blinkers, with maybe one patch still burning.</figcaption>
 </figure>
 
 **references**
@@ -26,7 +43,7 @@ on highlife: the pattern that copies itself there is the replicator, found by na
 - berlekamp, conway & guy, *winning ways for your mathematical plays*, 1982
 - paul rendell, [a turing machine in conway's game of life](http://rendell-attic.org/gol/tm.htm), 2000
 - bill gosper, "exploiting regularities in large cellular spaces", physica d, 1984
-- [lifewiki](https://conwaylife.com/wiki/) for patterns and history
+- [lifewiki](https://conwaylife.com/wiki/) for patterns and history, and [catagolue](https://catagolue.hatsya.com/) for the soup censuses
 
 <h2 id="cellular-automata">elementary cellular automata</h2>
 
@@ -37,9 +54,8 @@ rule 30 shows up in nature, sort of. the shell of the cone snail *conus textile*
 cook's proof for rule 110 needs a repeating background pattern (the "ether") and then sends gliders through it to carry and combine signals, the same idea as life's glider logic squeezed down into one dimension.
 
 <figure>
-  <img src="/writings/playground-thoughts/eca-rule-90.png" alt="rule 90 drawing nested sierpiński triangles" />
-  <img src="/writings/playground-thoughts/eca-rule-30.png" alt="rule 30 drawing an irregular field of triangles" />
-  <figcaption>rule 90 (top) and rule 30 (bottom), both started from a single cell. the rows wrap around the edges, so rule 90's triangles start overlapping, while rule 30 turns to noise.</figcaption>
+  <Experiment slug="cellular-automata" preset="rule-90" />
+  <figcaption>rule 90, started from a single cell. the rows wrap around the edges, so its triangles start overlapping. switch to rule 30 and the same single cell turns to noise.</figcaption>
 </figure>
 
 **references**
@@ -58,7 +74,7 @@ closer to what i asked, sudhakaran and colleagues trained neural cellular automa
 the biology side is just as wild. levin's lab has made planarian flatworms grow two heads by changing the electrical signals between their cells, without touching their genes, and some of those worms keep regrowing two heads after being cut again. it's the closest real thing i've found to a "rule" that stores the target shape somewhere other than in each cell.
 
 <figure>
-  <img src="/writings/playground-thoughts/nca-cut-healed.png" alt="a green lizard emoji grown by the neural cellular automaton" />
+  <Experiment slug="neural-ca" />
   <figcaption>the regenerating lizard, grown from a single seed cell.</figcaption>
 </figure>
 
@@ -79,7 +95,7 @@ couzin and colleagues (2002) gave each animal separate zones for repulsion, alig
 the starling research goes further than the six-or-seven-neighbor finding. cavagna's group showed in 2010 that a change in direction at one edge of a murmuration spreads across the whole flock almost instantly, no matter how big it is. that kind of correlation is usually a sign a system is sitting right at a tipping point, which might be why flocks react so fast to a falcon.
 
 <figure>
-  <img src="/writings/playground-thoughts/boids-no-alignment.png" alt="boids with alignment at zero, clumped in loose knots" />
+  <Experiment slug="boids" preset="no-alignment" />
   <figcaption>alignment at zero: the birds still clump, but they mill around in loose knots instead of travelling.</figcaption>
 </figure>
 
@@ -100,8 +116,8 @@ the strongest evidence for turing patterns in animals came from kondo and asai i
 murray's tail idea is my favorite: on a long thin tail there's only room for the pattern to wrap around as bands, so spots on the body turn into rings on the tail. cheetahs and jaguars both have this.
 
 <figure>
-  <img src="/writings/playground-thoughts/rd-line-to-dots.png" alt="a painted line breaking into a grid of dots, some mid-split" />
-  <figcaption>a line painted on the spots preset, breaking into dots. a few of them are caught mid-split.</figcaption>
+  <Experiment slug="reaction-diffusion" preset="line" />
+  <figcaption>a line painted on the spots preset, breaking into dots. watch for the few that split in two.</figcaption>
 </figure>
 
 **references**
@@ -122,7 +138,7 @@ real grains do things this model can't. the "brazil nut effect" is when shaking 
 falling sand games go back to small java applets in the mid 2000s and then the powder toy. petri purho's gdc talk on noita explains how they keep it fast: the world is split into chunks, and only chunks with something moving in them get updated, which is the same trick as my game of life speed-up idea.
 
 <figure>
-  <img src="/writings/playground-thoughts/sand-pile-and-basin.png" alt="a sand pile and a stone basin full of level water" />
+  <Experiment slug="falling-sand" preset="pile-and-basin" />
   <figcaption>a sand pile at its 45° slope, and water levelled out in a stone basin.</figcaption>
 </figure>
 
@@ -141,9 +157,8 @@ jamis buck's *mazes for programmers* compares these algorithms by their "texture
 because every maze here is a tree, the hand-on-the-wall trick always works: keep one hand on a wall and you'll eventually reach any cell. it only fails on mazes with loops, which these never have.
 
 <figure>
-  <img src="/writings/playground-thoughts/maze-backtracker.png" alt="a maze made by the recursive backtracker, with long winding corridors" />
-  <img src="/writings/playground-thoughts/maze-prim.png" alt="a maze made by prim's algorithm, with many short dead ends" />
-  <figcaption>the recursive backtracker (top) and prim's (bottom) on the same grid.</figcaption>
+  <Experiment slug="maze-generation" />
+  <figcaption>the recursive backtracker, carving long winding corridors. switch to prim to get the same grid with lots of short dead ends.</figcaption>
 </figure>
 
 **references**
@@ -160,9 +175,8 @@ for my diagonal question, the usual answer is octile distance: take as many diag
 on open ground a* can still explore a wide wedge even when the path is obvious, because lots of cells tie on cost. amit patel's red blob games pages explain that breaking ties toward the goal fixes most of it.
 
 <figure>
-  <img src="/writings/playground-thoughts/path-greedy-cup.png" alt="greedy best-first search walking into a cup-shaped wall" />
-  <img src="/writings/playground-thoughts/path-astar-cup.png" alt="a* partway through exploring around the same wall" />
-  <figcaption>greedy walking straight into a cup-shaped wall before going around it (top), and a* partway through on the same wall, spreading out around the cup (bottom).</figcaption>
+  <Experiment slug="pathfinding" preset="cup" />
+  <figcaption>greedy walking straight into a cup-shaped wall before going around it. switch to a* to watch it spread out around the cup instead.</figcaption>
 </figure>
 
 **references**
@@ -181,7 +195,7 @@ curl noise is from bridson and colleagues (2007). the trick is that taking the c
 on the art side, tyler hobbs' fidenza is built almost entirely on flow fields, with the interesting part being how curves avoid overlapping each other. watching mine, the particles tend to bunch into rivers where the field converges, and those rivers are what make it look painted instead of random.
 
 <figure>
-  <img src="/writings/playground-thoughts/flow-rivers.png" alt="particle trails following perlin noise and bunching into rivers" />
+  <Experiment slug="flow-fields" preset="rivers" />
   <figcaption>long trails at low speed. the bright bands are rivers where the field converges.</figcaption>
 </figure>
 
@@ -201,8 +215,8 @@ the bigger version of this idea is position based dynamics (müller and colleagu
 when i tear the cloth, it almost always rips along a line, not a random hole, because once one link breaks its neighbors suddenly have to hold more and snap next. it's a tiny version of how cracks spread in real materials.
 
 <figure>
-  <img src="/writings/playground-thoughts/springs-tear.png" alt="a cloth grid tearing down the middle while being pulled" />
-  <figcaption>pulling the cloth with tearable on. the orange links are the most stretched, and the tear runs straight up from where i grabbed it.</figcaption>
+  <Experiment slug="spring-systems" preset="tear" />
+  <figcaption>grab the cloth and pull, with tearable on. the orange links are the most stretched, and the tear runs straight up from where you grab it.</figcaption>
 </figure>
 
 **references**
@@ -221,9 +235,13 @@ the precision wall i hit isn't a hard limit. people making deep zoom videos use 
 for the trees, the classic reference is lindenmayer's l-systems (1968), which grow plants by rewriting strings like "a branch becomes a branch with two branches". prusinkiewicz and lindenmayer's *the algorithmic beauty of plants* is free online and full of plants made from just a few rules.
 
 <figure>
-  <img src="/writings/playground-thoughts/fractal-seahorse.png" alt="a zoom into seahorse valley on the mandelbrot set" />
-  <img src="/writings/playground-thoughts/fractal-h-tree.png" alt="a branching tree at 90 degrees forming an h-tree" />
-  <figcaption>seahorse valley on the mandelbrot set (top), and the branching tree at 90° and 70% shrink, which makes an h-tree (bottom).</figcaption>
+  <Experiment slug="fractals" preset="seahorse" />
+  <figcaption>seahorse valley on the mandelbrot set.</figcaption>
+</figure>
+
+<figure>
+  <Experiment slug="fractals" preset="h-tree" />
+  <figcaption>the branching tree at 90° and 70% shrink, which makes an h-tree.</figcaption>
 </figure>
 
 **references**
@@ -242,7 +260,7 @@ phased arrays go back to karl ferdinand braun, who arranged three antennas in 19
 beats are how musicians tune by ear: play two notes that are almost the same and you hear a slow wobble, which disappears when they match. amar bose came up with the idea for noise-cancelling headphones on a flight in 1978 when the engine noise drowned out his music.
 
 <figure>
-  <img src="/writings/playground-thoughts/waves-beam.png" alt="six wave sources in a line sending a beam to the right" />
+  <Experiment slug="wave-interference" preset="beam" />
   <figcaption>six sources in a line, in loudness view. they send a narrow beam off to the right.</figcaption>
 </figure>
 

@@ -1,0 +1,203 @@
+---
+title: "inside aster: choosing the next eight compounds when you only have thirty-two."
+date: 2026-11-28
+summary: "Everything I've learned building Aster, in one place: how a molecule becomes 2,048 bits, why a linear model keeps beating a pretrained encoder, the five ideas that should have helped and didn't, the one mechanism behind all of them, and the decision record I built instead."
+kind: "Research"
+cover: "molecule"
+draft: true
+---
+
+import { SelectionFigure } from "@/components/aster/selection-figure";
+import { FingerprintFigure } from "@/components/aster/fingerprint-figure";
+import { RidgeFigure } from "@/components/aster/ridge-figure";
+import { EvidenceFigure } from "@/components/aster/evidence-figure";
+
+Aster started as one narrow question in computational drug discovery: given a few dozen measured compounds and a pool of a few hundred untested ones, which eight should a team assay next?
+
+I spent a few months answering it the slow way, by replaying the decision thousands of times on data where every answer was already known. Each experiment tested one idea that *should* help: a pretrained molecular encoder, fine-tuning it, exploring where the model is uncertain, adding diversity to the batch, adding published measurements, adding protein structure. Almost all of them lost to a fingerprint with a linear regression on top.
+
+Read one at a time, that is a string of disappointments. Read together, they point at a single mechanism, and the mechanism changed what I'm building. This piece is everything in one place: the machinery, the results, the thing they share, and the product that came out of it. The figures are live, so you can turn the knobs the experiments turned.
+
+## The problem, formally
+
+This is **pool-based batch active learning**. There's a fixed pool of candidate molecules `U`, a small labelled set `L` (32 to 100 compounds with measured potency), and an expensive oracle (the assay). Each round:
+
+```text
+fit  f  on  L
+score every x in U with an acquisition function  a(x)
+pick the batch  B = top-8 of a(x)  (with any batch-level rules)
+query the oracle for B, move B from U to L
+repeat for 5 rounds  (40 oracle calls in total)
+```
+
+Potency is a log-scale value such as **pKi** (the negative log of the binding constant, so 7 means 100 nM and each unit is a factor of 10).
+
+The objective is **not** prediction accuracy. It's discovery under a fixed budget: how many of the pool's top-decile compounds end up in the 40 picks. I track held-out prediction error on an untouched audit set as a secondary metric, and the two regularly disagree. In the very first experiment, random picking gave a slightly lower final error (0.748 against 0.793 pIC50) while greedy model-guided picking found 36.0 hits against random's 8.7. A model trained on its own greedy picks sees a biased sample, which costs global accuracy, and that's exactly the sample you want if the goal is finding strong binders.
+
+<SelectionFigure />
+
+Everything runs as **retrospective replay** on public data. A few rules make the comparisons trustworthy. Unpicked labels sit behind an in-process oracle that only answers for selected compounds, and the decile cutoff is computed after the replay ends. Every arm in a case shares the same initial labelled set, pool, audit set and seed, so I analyse per-case differences rather than two noisy means. Each study's arms, cases and pass/fail gate are written to a config and frozen by hash before the evaluation targets are run, and each run seals its inputs, library versions and module hashes into a contract file that it refuses to overwrite. Once a target's results have been inspected it can't be a blind test again, so each milestone moves to targets the earlier ones hadn't seen.
+
+The data: one SARS-CoV-2 main protease potency set from the ASAP/Polaris/OpenADMET challenge, nine Ki tasks from **MoleculeACE** (a ChEMBL-derived benchmark built around activity cliffs), one cryo-EM structure of the dopamine transporter, and a small literature corpus. Two split protocols throughout: the benchmark's published partition, and **scaffold transfer**, where the pool's Bemis–Murcko scaffolds are disjoint from the labelled set's.
+
+## How a molecule becomes 2,048 bits
+
+Before any model there's a representation, and Aster's is about the oldest one in cheminformatics: chirality-aware **Morgan fingerprints**, radius 2, folded to 2,048 binary bits.
+
+The idea is simple enough to watch happen. Every heavy atom starts with an identifier hashed from what it is. Each round folds in the sorted list of its neighbours' identifiers, so after two rounds an atom's identifier stands for the whole circular neighbourhood two bonds out. Each identifier is taken modulo 2,048 and that bit is set. The molecule becomes a list of substructures it contains, with no chemistry knowledge anywhere in the process beyond "these atoms are bonded".
+
+<FingerprintFigure />
+
+Two properties of that vector matter later. It is **sparse and high-dimensional**: a drug-sized molecule sets maybe 40 of 2,048 bits, so with 32 labelled compounds there are far more features than examples. And a bit **flips on exactly one small structural change**, which is why fingerprints do well on activity cliffs, where two near-identical molecules have very different potency. A smooth learned embedding places near-identical molecules close together, which is what you want for most properties and the opposite of what you want for a cliff.
+
+The catch is folding. 32-bit identifiers into 2,048 slots means different substructures can share a bit, so a bit doesn't map back to a unique fragment, and I don't claim fragment-level attributions.
+
+## Why a ridge regression, of all things
+
+On top of the bits sits **standardized ridge regression at alpha 10**, and the acquisition rule is greedy: score every candidate, take the top eight.
+
+Ridge minimises squared error plus `alpha * ||w||^2`, which shrinks every substructure weight toward zero unless the data insist otherwise. With 2,048 features and 32 to 72 labels, ordinary least squares is undefined and flexible models have plenty of room to fit noise. Ridge's solution
+
+```text
+w = (XᵀX + alpha·I)⁻¹ Xᵀy
+```
+
+is always well-posed, and it's equivalent to the posterior mean of a Bayesian linear model with a Gaussian prior on the weights, or of a Gaussian process with a linear kernel. That puts it in the same kernel-method family as the SVM-on-ECFP models that did best on MoleculeACE activity cliffs ([van Tilborg et al., 2022](https://pubs.acs.org/doi/10.1021/acs.jcim.2c01073)).
+
+<RidgeFigure />
+
+It also decomposes. A ridge prediction is a sum of per-bit contributions, and every pick can be shown next to its nearest measured analogue by Tanimoto similarity. Aster's product question is "why did we test this compound?", so a model whose answer is readable is worth something beyond its score.
+
+## Five things that should have beaten it
+
+| Milestone | Idea tested | Result (top-decile found per 40 picks) | Verdict |
+| --- | --- | --- | --- |
+| 1 | Model-guided vs random (Morgan + forest) | 36.0 vs 8.7 hits, all 10 seeds | Learning from labels is worth it |
+| 2 | Ridge vs forest vs frozen CheMeleon + ridge | 12.75 / 11.29 / 11.38, random 3.42 | Ridge best; CheMeleon head numerically unstable |
+| 3 | Repaired CheMeleon head; 5-epoch fine-tuning | 18.67 ridge / 15.50 frozen; pilot: fine-tuned 13.67 | Pretrained features lost 15 of 24 matched cases |
+| 4 | Uncertainty and diversity acquisition | greedy 14.29 / explore 14.17 / diverse 15.13 | No arm cleared the +1.0 gate |
+| 7B | Docking into one pocket | 4 of 5 redocks under 2 Å | Usable for inspection, not for ranking yet |
+| 9 | Literature measurements as training rows | +0.40 (SE 0.33), scrambled control +0.20 | Null; +0.03 when rerun with 4x seeds |
+
+Rows use different targets, so compare within a row. In total that's a little over 6,000 replays.
+
+### The encoder that lost twice
+
+CheMeleon is a Chemprop directed message-passing network pretrained to predict Mordred molecular descriptors. I took its frozen, mean-aggregated embedding and fitted the same ridge head on top. The first run had an audit error of **5.60 pKi units**, against about 0.78 for the fingerprint models. That's not a weak model, it's a broken one.
+
+The cause was standardization. Features were standardized using the 32 measured compounds only, which is correct for avoiding leakage, but one embedding dimension had a training standard deviation of about **1.4 × 10⁻⁶**. Dividing by that turned ordinary values at prediction time into standardized features around **138,914**, and predictions ranged down to −1,116 pKi. Dense learned embeddings have near-constant dimensions on small, chemically narrow sets, and z-scoring amplifies them catastrophically; binary fingerprints rarely hit this, since a bit that's constant in training is simply zero after centering.
+
+A pre-registered six-head sweep on the development target fixed it by dropping features whose training standard deviation is below 0.01. Guard violations fell from 1,110 to zero and development audit error from 4.76 to 0.89. The repaired head still lost: 15 of 24 matched cases to Morgan + ridge, 3 tied, 6 won. Fine-tuning tied in four pilot cases and lost in two. Stability was necessary, not sufficient.
+
+That result is narrower than it sounds, and the published work says so. CheMeleon's own paper trains end to end on 615 to 3,657 molecules per task; [TabPFN on CheMeleon features](https://arxiv.org/pdf/2604.16123) was best or tied on all 30 MoleculeACE tasks, with no separate result below 1,000 labels; [ADKF-IFT](https://arxiv.org/pdf/2205.02708) beats fingerprints at 64 labels on FS-Mol but needs meta-training on thousands of other assays and is scored on prediction, not selection. Even [the Chemprop paper](https://arxiv.org/pdf/1904.01561) notes fingerprints can win below about 1,000 molecules. In OpenADMET's 2026 simulated campaigns, CheMeleon's head start over training from scratch was gone by about 200 labels. My replays sit at 32 to 104 labels, where pretraining should help *most*, and it still didn't.
+
+### The uncertainty that wasn't
+
+Milestone 4 fit 16 bootstrap ridge models and used their standard deviation as uncertainty. For flagging which predictions would have a large error it scored an AUROC of **0.477** — 0.5 is a coin flip — and a correlation with absolute error of −0.034. Simple chemical novelty, the distance to the nearest measured compound, did a little better at 0.610. Nominal 80% residual bands covered 72.5% of audit outcomes, and 63.4% on one scaffold-transfer target.
+
+So an upper-confidence-bound rule like `f(x) + 0.5 * sigma(x)` was adding a noise term to the ranking. On development data it looked good (14.00 against 12.33); on fresh targets the gain was −0.125. OpenADMET found the same thing on real campaign data, where ensemble spread correlated with error at only 0.11 to 0.34.
+
+### The structure I didn't chase
+
+Milestone 7B set up AutoDock Vina docking into the dopamine transporter's cryo-EM structure (8Y2G, 2.83 Å). Redocking the bound ligand from fresh conformers put the top pose within 2 Å RMSD in 4 of 5 seeds. That validates the pocket for inspection, not for ranking: the receptor is rigid, the sodium ions the transporter depends on couldn't be typed and were left out of scoring, and it's one pocket on one protein.
+
+The retest also put a price on testing it properly. The standard deviation of paired differences was 5.26 compounds, so detecting a +1.0 gain at 80% power needs about 219 paired cases. One new pocket yields 16 cases, enough to detect only about +3.9. That experiment wasn't worth running, so I didn't run it.
+
+## Supply or precision?
+
+The last failure is the one that explained the rest, so it gets the long version.
+
+Milestone 9 asked whether appending permitted measurements from the literature to a low-data campaign's training set makes the picks better. Pre-registered and frozen by hash: one target, 2 split protocols × 2 support sizes × 10 seeds = 40 paired cases per arm, with a gate of +1.0 top-decile compounds and +1.0 separation from a permuted control. The literature arm gained +0.40 (SE 0.33); the control, which keeps the same rows and the same values but shuffles which value belongs to which structure, gained +0.20. Both failed.
+
+A leakage filter explained part of it. An external record is only allowed if its canonical isomeric SMILES appears nowhere in the replay dataset, and of 31 usable corpus structures, **19 were already in the dataset**, because the corpus and the benchmark were both built from ChEMBL. That left 12. I recorded "corpus too small" as the reason, but a null with 12 rows can't distinguish two hypotheses: evidence helps and there wasn't enough of it, or this kind of evidence doesn't help this selector at any supply.
+
+The first check was power. Against the +1.0 gate, milestone 9 had **84% power** and a minimum detectable effect of 0.95, so the null wasn't a power failure, though it said nothing about smaller effects. Rerunning with four times the seeds moved the literature arm from +0.40 to **+0.03** (95% CI −0.34 to +0.39). The original gain was sampling noise.
+
+Then I made supply a controlled variable, by withholding donors: before a case starts, a set of compounds is removed from the task entirely and handed back as "external evidence". These are the most favourable external measurements possible — same assay, same endpoint, exact values, provably absent from the pool. Nine MoleculeACE Ki targets × 2 protocols × 2 donor regimes × 3 supply levels × 8 seeds = **864 paired cases per arm**. The gate passes at 150 structures in both regimes, seven of nine targets gain, and at 12 structures both regimes sit on zero. So no number of extra seeds on a 12-structure corpus would ever have shown anything. If I'd stopped there, the conclusion would have been "build a bigger corpus".
+
+Donor values are exact, though, and literature values aren't. Kalliokoski et al. ([PLoS ONE 2013](https://pmc.ncbi.nlm.nih.gov/articles/PMC3628986/)) found potency values for the same compound across ChEMBL sources disagree with a standard deviation of about **0.68 log units**, a factor of about 4.8, against 0.17 to 0.29 for repeat measurements within one lab. So I repeated the 50- and 150-donor levels with that much noise added.
+
+<EvidenceFigure />
+
+At literature precision the gain doesn't shrink, it reverses: pooled over 576 cases, exact +1.98, same-lab +1.30, cross-source **−0.98** (p = 0.0001), and a significant −1.88 in the realistic scaffold-disjoint case. Baseline recovery is about 15.2 compounds per 40 picks, so that's roughly a 12% loss from adding data. This analysis is post-hoc — the noise levels were fixed after I'd read the supply result — so it tests the robustness of an observed effect rather than a pre-registered hypothesis.
+
+The requirement for useful evidence came out of it specific: 50 or more pool-external structures, measured at single-lab precision, on the campaign's own endpoint. That describes a collaborator's unpublished assay history, not a public corpus.
+
+## The one mechanism
+
+Three findings, one cause.
+
+Ridge's loss treats every row identically:
+
+```text
+sum_i (y_i - w·x_i)^2  +  alpha * ||w||^2
+```
+
+There's no term for "this label is less reliable", so a donor value off by 0.7 log units pulls the weights exactly as hard as a correct one. With only 32 to 72 campaign rows, 150 noisy rows can dominate the fit. The permuted control is the extreme case of the same mechanism, and the noise arms interpolate between it and the exact arm.
+
+That's the whole pattern. **In the 32-to-104-label regime the binding constraint is signal-to-noise per label, not model capacity.** An imprecise literature value, a numerically blown-up embedding dimension and a meaningless uncertainty bonus all inject variance that a model with so few labels can't average away. Every idea that added information *together with noise* failed. The ones that won stayed out of the way.
+
+Seen that way the negative results stop being a list and start making predictions. Methods that can discount a noisy input are worth testing: a weighted or heteroscedastic likelihood, where each row's squared error is divided by its own variance,
+
+```text
+sum_i (y_i - w·x_i)^2 / s_i^2  +  alpha * ||w||^2
+```
+
+with `s_i` around 0.2 for campaign data and 0.68 for literature, would let a literature row count for roughly a tenth as much. Methods that add capacity without adding a way to discount noise are not worth testing.
+
+## So I stopped trying to make the model smarter
+
+Pick any compound a lab assayed six months ago and ask why that one. You'll usually get an answer from memory, or a spreadsheet, or nothing. What you almost never get is the thing that would let anyone check the reasoning: the other candidates available at that moment, how they were ranked, what rule did the ranking, and what the prediction said before the result came back.
+
+A measurement whose provenance you don't know is dangerous inside a prediction and valuable beside a decision, where a person can see where it came from. That sentence is the whole product turn. Stop averaging it into a number; store it, with its source, next to the pick it influenced.
+
+### What a campaign declares before it ranks anything
+
+Aster originally hard-coded its endpoint: values were pKi or pIC50, higher was better, valid range `[0, 14]`. Fine for one benchmark, useless for a lab whose next campaign measures solubility in µM where lower is better. A campaign now **declares its endpoint**: a name, a unit, and a direction. Ranking, exports and round summaries read the declaration instead of assuming, and the `[0, 14]` sanity bound became the measured range plus one standard deviation, derived per campaign. Campaigns created before the declaration existed still load, with the old assumption recorded explicitly rather than left implicit.
+
+That's plumbing, but it's the part that makes the record interpretable later. A stored value of 7.4 means nothing in six months. A stored 7.4 with its endpoint, unit and direction is a fact.
+
+### The rejected slate is the part nobody keeps
+
+When a round proposes eight compounds, Aster stores the **full ranked slate**, not the eight: every candidate in the pool at that moment, with its predicted value, its rank, its nearest measured analogue and the Tanimoto similarity to it, and whether it was chosen, passed over, locked in by hand or excluded. Alongside it goes the acquisition policy that produced the ranking and the constraints in force.
+
+Two reasons to keep the losers. The first is that it's the only version that's recoverable: after the round, the pool has changed and the model has been refit, and the counterfactual ranking is gone. The second is that greedy is contested. I kept it because it won on my pools, but on a three-million-molecule docking-scored pool, uncertainty sampling beat it decisively ([Williams et al., JCIM 2026](https://strathprints.strath.ac.uk/95343/13/Williams-etal-JCIM-2026-how-selection-strategies-influence-active-learning-in-drug-discovery.pdf)). A system that hard-codes one rule and doesn't log which rule ran can't be audited across that disagreement, and can't be evaluated off-policy later, which needs the selection propensities only the logged slate carries.
+
+Reading the record back is a separate module, `aster/decisions.py`, served at `/campaigns/{id}/decisions`, with `/decisions/{compound_id}` for one pick and `/decisions/review` for the campaign. It joins each pick to its basis at the time and to its result, if one has come in. It computes nothing new, which is the point: if the answer required a re-run, it would be a re-derivation, not a record.
+
+### Which "were we right?" is answerable
+
+**Answerable now.** Calibration in hindsight on compounds that were tested: for every pick that came back with a measurement you have the prediction that justified it, so you can report signed error, whether the pick cleared the campaign's own activity threshold, and how that drifted round by round. Also chronological replay on a closed pool: order by measurement date, let the selector see only what existed before a cutoff, score what it would have picked against what was found later.
+
+**Not answerable.** What the untested compounds would have done. There is no counterfactual for a compound nobody assayed, and no amount of record-keeping produces one. Any product claiming otherwise is modelling, not recording.
+
+And the replay I most want I can't run yet: a temporal holdout needs dated measurements, and the benchmark collections I use carry none. BindingDB with dates is the next data addition. Until then "was this decision right at the time?" — the exact claim the record is for — is a claim I can state the mechanism for but not demonstrate.
+
+I looked for prior art before committing to any of this, across vendors, open-source tools and the active-learning literature. Three absences held up: no vendor sells decision provenance as a category (the closest, Certara's Design Hub, captures design ideas but doesn't claim prediction-to-result linkage); no open-source project records the rejected slate alongside the chosen batch; and no published study measures how often a recorded prediction is later checked against its result. The third is the one that bothers me, because it means the practice I'm building infrastructure for has never been measured.
+
+## What's still broken
+
+**Censored values.** Assays routinely report "greater than 10 µM". That's a confirmed negative, and today Aster can't store it faithfully: values must be numbers, so a limit either becomes a fake point value or is dropped. It should be a structured `{relation, value, unit}` triple that propagates into both the record and the likelihood. This is ahead of the fancier ideas in my queue.
+
+**One blended number per compound is unreadable.** My own objection to the current dashboard: a single scalar hides whether it came from a measurement or a prediction, how uncertain it is, and whether it clears the criterion that matters. I want a per-endpoint strip, each endpoint in its real unit with its uncertainty, marked measured, predicted or untested, against its own target criterion, with the only scalar being the probability of meeting the whole profile. And measurements of the same endpoint from different assays should never be pooled into one value.
+
+**Nothing is shared.** Storage is a single SQLite file per campaign, which is right for one person and wrong the moment two people share a record. That's a real migration and I'm deliberately not doing it until there's a second person.
+
+## Limits of all of this
+
+- Everything is retrospective, on ten public targets, nine of them Ki tasks, with pools of hundreds rather than millions. No prospective lab result stands behind any of it.
+- Milestones 2 to 4 used two or three seeds per case, and targets within a milestone share chemistry, so cases aren't independent.
+- Donors come from the same curated dataset as the task, so every positive evidence number is an upper bound on what a real corpus of that size could deliver, and fixed-variance Gaussian noise is a crude stand-in for inter-lab disagreement, which is skewed, assay-dependent and correlated within a source.
+- Held-out targets aren't guaranteed absent from CheMeleon's pretraining data.
+- No temporal split yet, so none of this says whether a decision would have been right *at the time*.
+
+## What I'd test next
+
+1. **Count fingerprints instead of bits.** Mine are binary; nearly every strong published fingerprint baseline uses counts. One line, and the fairest test of the default itself.
+2. **TabPFN on CheMeleon embeddings plus RDKit descriptors**, the best-supported challenger, no fine-tuning, CPU-friendly.
+3. **CheMeleon fine-tuned as its authors recommend**, end to end with their head, so the comparison can't be blamed on my ridge-head recipe.
+4. **A reliability-weighted likelihood** for evidence rows, so a 0.68-log-unit literature value counts for less than a same-lab measurement.
+5. **Censored labels**, with a Tobit-style likelihood, so "greater than 10 µM" can enter the model as the confirmed negative it is.
+6. **A temporal holdout** on BindingDB with publication dates.
+
+The most useful thing I've learned isn't any single result. It's that a negative result is only as good as the experiment behind it, that when several negatives share a cause finding the cause is worth more than any one of them, and that when a sophisticated method loses you should check whether it lost or broke. I'd rather have a system that can be wrong legibly than one more model that's slightly better on a benchmark and silent about why it chose anything.
