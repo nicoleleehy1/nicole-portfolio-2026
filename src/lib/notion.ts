@@ -16,6 +16,8 @@ export const localize = (url: string) => url.replace(SITE, "") || "/";
 const token = process.env.NOTION_TOKEN;
 const databaseId = process.env.NOTION_BLOG_DATABASE_ID;
 export const notionEnabled = Boolean(token && databaseId);
+// The "Projects" database beside the blog one. Its id isn't secret, so it has a default.
+const projectsDatabaseId = process.env.NOTION_PROJECTS_DATABASE_ID ?? "424b52357bc981458e7cd341b4cee57f";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Json = any;
@@ -135,6 +137,53 @@ export async function getNotionPosts(): Promise<NotionPost[]> {
     cursor = res.has_more ? res.next_cursor : undefined;
   } while (cursor);
   return pages.filter(p => !p.archived && !p.in_trash).map(toPost).filter((p): p is NotionPost => p !== null);
+}
+
+// Project write-ups from the Notion "Projects" database. Rows are matched to the projects in
+// metadata.tsx by Name; any field filled in here replaces the one in the code, and the page body
+// replaces the write-up unless "Use site write-up" is ticked (the projects with case studies).
+export type NotionProject = {
+  id: string;
+  name: string;
+  event?: string;
+  tagline?: string;
+  stack?: string;
+  link?: string;
+  award?: string;
+  draft: boolean;
+  useSite: boolean;
+};
+
+export async function getNotionProjects(): Promise<NotionProject[]> {
+  if (!token || !projectsDatabaseId) return [];
+  const pages: Json[] = [];
+  let cursor: string | undefined;
+  do {
+    const res = await notion(`databases/${projectsDatabaseId}/query`, {
+      method: "POST",
+      body: { page_size: 100, start_cursor: cursor },
+    });
+    pages.push(...res.results);
+    cursor = res.has_more ? res.next_cursor : undefined;
+  } while (cursor);
+  return pages
+    .filter(p => !p.archived && !p.in_trash)
+    .map((page): NotionProject | null => {
+      const name = text(page, "Name");
+      if (!name) return null;
+      return {
+        id: page.id,
+        name,
+        event: text(page, "Event"),
+        tagline: text(page, "Tagline"),
+        stack: text(page, "Stack"),
+        link: text(page, "Link"),
+        award: text(page, "Award"),
+        draft: !checked(page, "Published"),
+        useSite: checked(page, "Use site write-up"),
+      };
+    })
+    .filter((p): p is NotionProject => p !== null);
 }
 
 // A page's blocks, with nested blocks (list items, toggles, columns) filled in.

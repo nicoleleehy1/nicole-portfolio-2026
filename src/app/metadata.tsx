@@ -487,6 +487,7 @@ export const projects: Project[] = [
   {
     name: "Hackathons @ Berkeley",
     event: "Cal Hacks",
+    link: "https://github.com/calhacks",
     image: "/projects/hackathons-cover.jpg",
     summary: [
       "The iOS app, operations platform and sponsorship pipeline behind Cal Hacks.",
@@ -618,6 +619,15 @@ export const projects: Project[] = [
       "Integrated SM-2 spaced repetition scheduling with LLM-generated flashcards and cloze deletions via Anthropic API, and Exa.ai for semantic web search enrichment.",
     ],
     stack: "Python, TypeScript, React, Neo4j, Anthropic API, spaCy, D3.js",
+  },
+  {
+    name: "Mechanistic Interpretability",
+    event: "Personal Project",
+    summary: ["Investigating how neural networks work on the inside.", "In progress."],
+    // TODO(nicole): describe the research (models, methods, findings) once there's something to show.
+    desc: [],
+    stack: "Python, PyTorch",
+    ascii: "field",
   },
   // {
   //   name: "ASL Live Translator",

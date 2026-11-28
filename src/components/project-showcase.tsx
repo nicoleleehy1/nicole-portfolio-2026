@@ -23,6 +23,7 @@ const CUT_RATIO: Record<string, number> = {
   pokerlab: 928 / 721,
   flusk: 928 / 676,
   stoich: 928 / 787,
+  peonyB: 928 / 1372,
 };
 
 // The illustration on a backing in the page colour that is a little bigger than the object,
@@ -48,14 +49,15 @@ function Art({ item }: { item: ShowcaseItem }) {
 // Projects as a collage of overlapping 1-bit illustrations (Nicole's own arrangement on a 1080 x 652 stage).
 // Hovering a piece lifts it; clicking opens that project's full-screen page via #slug.
 const COLLAGE: Record<string, { x: number; y: number; w: number; r: number; z: number }> = {
-  "synapse-ai": { x: 68, y: 60, w: 390, r: 0, z: 1 },
-  "hackathons-berkeley": { x: 411, y: 39, w: 219, r: 0, z: 2 },
-  "after-you": { x: 222, y: 242, w: 295, r: 0, z: 3 },
-  flusk: { x: 594, y: 88, w: 317, r: 0, z: 4 },
-  aster: { x: 609, y: 192, w: 386, r: 0, z: 5 },
-  codemri: { x: 62, y: 324, w: 393, r: 0, z: 6 },
-  pokerlab: { x: 355, y: 359, w: 276, r: 0, z: 7 },
-  stoich: { x: 531, y: 446, w: 222, r: 0, z: 8 },
+  "synapse-ai": { x: 85, y: 120, w: 381, r: 0, z: 1 },
+  "hackathons-berkeley": { x: 333, y: 33, w: 268, r: 0, z: 2 },
+  "after-you": { x: 292, y: 302, w: 178, r: 0, z: 3 },
+  flusk: { x: 639, y: 187, w: 268, r: 0, z: 4 },
+  "mechanistic-interpretability": { x: 523, y: 32, w: 287, r: 0, z: 5 },
+  aster: { x: 581, y: 258, w: 376, r: 0, z: 6 },
+  codemri: { x: 108, y: 363, w: 351, r: 0, z: 7 },
+  pokerlab: { x: 412, y: 336, w: 300, r: 0, z: 8 },
+  stoich: { x: 354, y: 424, w: 188, r: 0, z: 9 },
 };
 export function ProjectShowcase({ items }: { items: ShowcaseItem[] }) {
   return (
