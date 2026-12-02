@@ -26,7 +26,7 @@
   grid-template-columns: 6.5rem minmax(0, 1fr) 3.6rem;
   align-items: center;
   gap: 0.6rem;
-  font: 400 0.72rem/1.4 var(--mono);
+  font: 400 0.66rem/1.4 var(--mono);
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -58,7 +58,7 @@
   grid-template-columns: 4.8rem minmax(0, 1fr) 3rem;
   align-items: center;
   gap: 0.6rem;
-  font: 400 0.72rem/1.4 var(--mono);
+  font: 400 0.66rem/1.4 var(--mono);
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -85,7 +85,7 @@
 .reply.timeout i { background: repeating-linear-gradient(135deg, var(--faint) 0 2px, transparent 2px 5px); }
 .reply.on { outline: 1px solid var(--ink-strong); outline-offset: 2px; }
 .excerpt {
-  font: 400 0.72rem/1.6 var(--mono);
+  font: 400 0.66rem/1.6 var(--mono);
   color: var(--muted);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -146,13 +146,13 @@
   padding: 0.55rem 0.3rem;
   cursor: pointer;
   font-family: var(--grotesk);
-  font-size: 0.82rem;
+  font-size: 0.76rem;
   line-height: 1.4;
   color: var(--muted);
   transition: background 0.15s ease, color 0.15s ease;
 }
 .score:hover { color: var(--ink-strong); background: rgba(var(--glow), 0.05); }
-.score b { font: 400 0.75rem/1 var(--mono); color: var(--ink-strong); text-align: right; font-variant-numeric: tabular-nums; }
+.score b { font: 400 0.7rem/1 var(--mono); color: var(--ink-strong); text-align: right; font-variant-numeric: tabular-nums; }
 .score small { display: block; font: 400 0.66rem/1.4 var(--mono); color: var(--faint); margin-top: 0.15rem; }
 .scoreBar { height: 8px; position: relative; background: rgba(var(--glow), 0.06); }
 .scoreBar i { position: absolute; left: 0; top: 0; bottom: 0; display: block; }
@@ -169,7 +169,7 @@
   .sq, .reply { transition: none; animation: none; }
 }
 
-/* ── figure 1: the layers, the cell trace, and the prompt streaming past ───────────────── */
+/* ── figure 1: the layers, the cell trace, and the network diagram ───────────────── */
 .layers {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -186,7 +186,7 @@
   align-items: center;
   gap: 0.35rem 0.7rem;
   margin-top: 1rem;
-  font: 400 0.7rem/1.4 var(--mono);
+  font: 400 0.64rem/1.4 var(--mono);
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -201,26 +201,19 @@
   background: var(--accent);
   transition: width 0.2s ease;
 }
-.stream {
-  height: 30rem;
-  overflow: hidden;
-  border-top: 1px solid var(--rule);
-  border-bottom: 1px solid var(--rule);
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
-  mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
-}
-.streamText {
-  font: 400 0.7rem/1.75 var(--mono);
+.edgeRead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.3rem 1rem;
+  min-height: 2.6rem;
+  margin-top: 0.4rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--rule);
+  font: 400 0.66rem/1.45 var(--mono);
   color: var(--muted);
-  white-space: pre;
-  margin: 0;
-  padding: 0.6rem 0;
 }
-@keyframes lifeStream {
-  from { transform: translateY(0); }
-  to { transform: translateY(-50%); }
-}
-.flowing { animation: lifeStream 38s linear infinite; }
+.edgeRead b { color: var(--ink-strong); font-weight: 500; font-variant-numeric: tabular-nums; }
 .sizeBar {
   display: flex;
   gap: 3px;
@@ -235,7 +228,58 @@
   .layers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .flowing { animation: none; }
-  .stream { overflow: auto; }
   .traceBar i { transition: none; }
+}
+
+.pinNote {
+  font: 400 0.64rem/1.55 var(--mono);
+  color: var(--muted);
+  margin-top: 0.7rem;
+}
+.unpin {
+  font: inherit;
+  color: var(--accent);
+  background: none;
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  padding: 0;
+  cursor: pointer;
+}
+
+/* the fate predictor's call, made from the first frame */
+.call {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--rule);
+  font: 400 0.66rem/1.45 var(--mono);
+  color: var(--muted);
+}
+.call b { font: 500 0.95rem/1.3 var(--mono); color: var(--ink-strong); }
+.call em { font-style: normal; font-variant-numeric: tabular-nums; }
+.call strong {
+  justify-self: start;
+  padding: 0.1rem 0.5rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.callRight { background: var(--accent); color: var(--panel-solid); }
+.callWrong { border: 1px solid var(--ink-strong); color: var(--ink-strong); }
+
+/* the 25 weights as numbers, lit where they moved since the last checkpoint */
+.weightList {
+  display: grid;
+  gap: 0.3rem;
+  margin-top: 0.8rem;
+  font: 400 0.66rem/1.5 var(--mono);
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+.weightList > div { display: grid; grid-template-columns: 4.2rem minmax(0, 1fr); gap: 0.5rem; }
+.weightList p { display: flex; flex-wrap: wrap; gap: 0 0.6rem; margin: 0; color: var(--muted); }
+.weightList i { font-style: normal; transition: color 0.3s ease; }
+.weightList i.moved { color: var(--accent); }
+@media (prefers-reduced-motion: reduce) {
+  .weightList i { transition: none; }
 }

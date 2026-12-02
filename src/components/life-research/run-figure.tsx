@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Btn, Figure, Pane, Readout, Seg, figStyles as s } from "@/components/figure/figure";
 import { useReducedMotion } from "@/components/figure/motion";
 import { rgbOf, useCanvas } from "./canvas";
 import { DATA } from "./data";
-import { LIFE, forward, lifeStep, placed, relu, rng, toNet, type Net } from "./net";
+import { LIFE, forward, lifeStep, placed, relu, rng, toNet } from "./net";
+import { NetDiagram, runLayers } from "./net-diagram";
+import { PredictMode } from "./predict-mode";
+import { TrainMode } from "./train-mode";
 import l from "./life.module.css";
 
 const SIZE = 32;
@@ -18,61 +21,6 @@ const START: Record<string, () => Uint8Array> = {
   },
 };
 const NETS = DATA.nets.filter(n => n.m === 1);
-
-// Every layer of the network, at every cell of the board, for one step.
-type Layers = { l1: Float32Array[]; l2: Float32Array; p: Float32Array; next: Uint8Array };
-function runLayers(net: Net, b: Uint8Array): Layers {
-  const n = b.length;
-  const l1 = [new Float32Array(n), new Float32Array(n)];
-  const l2 = new Float32Array(n), p = new Float32Array(n), next = new Uint8Array(n);
-  const x = new Uint8Array(9);
-  for (let r = 0; r < SIZE; r++)
-    for (let c = 0; c < SIZE; c++) {
-      let i = 0;
-      for (let dr = -1; dr <= 1; dr++)
-        for (let dc = -1; dc <= 1; dc++) x[i++] = b[((r + dr + SIZE) % SIZE) * SIZE + ((c + dc + SIZE) % SIZE)];
-      const f = forward(net, x);
-      const k = r * SIZE + c;
-      l1[0][k] = f.h1[0];
-      l1[1][k] = f.h1[1];
-      l2[k] = f.h2[0];
-      p[k] = 1 / (1 + Math.exp(-f.logit));
-      next[k] = f.logit > 0 ? 1 : 0;
-    }
-  return { l1, l2, p, next };
-}
-
-// The prompt a language model gets in stage 4, word for word: the architecture, then the weights.
-const fmt = (v: number) => (Object.is(v, -0) ? 0 : v).toFixed(3).padStart(7);
-function promptText(net: Net) {
-  const mat = (rows: number[][]) => rows.map(r => `    [${r.map(fmt).join(", ")}]`).join("\n");
-  return [
-    "The network takes a grid of cells, each 0 (dead) or 1 (alive).",
-    "The grid wraps around at the edges (a torus). For every cell it",
-    "computes, using only that cell's 3x3 neighbourhood:",
-    "",
-    "  x  = the 9 neighbourhood values, row by row",
-    "  h  = relu(x @ W1 + b1)        W1 is 9 x 2, b1 has 2 entries",
-    "  g  = relu(h @ W2 + b2)        W2 is 2 x 1, b2 has 1 entry",
-    "  y  = sigmoid(g @ W3 + b3)     W3 is 1 x 1",
-    "",
-    "The cell is alive in the next generation exactly when y > 0.5.",
-    "",
-    "The trained weights, rounded to three decimals:",
-    "  W1 =",
-    mat(net.W1),
-    `  b1 = [${net.b1.map(fmt).join(", ")}]`,
-    "  W2 =",
-    mat(net.W2),
-    `  b2 = [${net.b2.map(fmt).join(", ")}]`,
-    "  W3 =",
-    mat(net.W3),
-    `  b3 = [${fmt(net.b3)}]`,
-    "",
-    "Which rule does this network run?",
-    "",
-  ].join("\n");
-}
 
 // One small board-sized map of a single layer's output.
 function LayerMap({ values, max, label, note, focus }: { values: Float32Array; max: number; label: string; note: string; focus: number | null }) {
@@ -102,7 +50,7 @@ function LayerMap({ values, max, label, note, focus }: { values: Float32Array; m
   );
 }
 
-export function RunFigure() {
+function RunMode({ modeSeg }: { modeSeg: ReactNode }) {
   const [netIdx, setNetIdx] = useState(0);
   const [start, setStart] = useState("r-pentomino");
   const [playing, setPlaying] = useState(false);
@@ -110,24 +58,27 @@ export function RunFigure() {
   const [wrong, setWrong] = useState(0);
   const [board, setBoard] = useState<Uint8Array>(() => START["r-pentomino"]());
   const [hover, setHover] = useState<number | null>(null);
+  // a cell the reader clicked: the box stays on it until they click it again
+  const [pinned, setPinned] = useState<number | null>(null);
   const quiet = useReducedMotion();
 
   const info = NETS[netIdx];
   const net = useMemo(() => toNet(info.w), [info]);
   const crowd = info.roles.indexOf("crowding");
   const comp = info.roles.indexOf("company");
-  const layers = useMemo(() => runLayers(net, board), [net, board]);
-  const text = useMemo(() => promptText(net), [net]);
+  const layers = useMemo(() => runLayers(net, board, SIZE), [net, board]);
 
-  // the cell the layer readout follows: the one under the pointer, or else the first cell this step changes
+  // the cell the layer readout follows: the one under the pointer, else a pinned cell, else the first
+  // cell (reading row by row) that this step changes
   const auto = useMemo(() => {
     for (let i = 0; i < board.length; i++) if (layers.next[i] !== board[i]) return i;
     return board.findIndex(v => v === 1);
   }, [board, layers]);
-  const focus = hover ?? (auto >= 0 ? auto : null);
+  const focus = hover ?? pinned ?? (auto >= 0 ? auto : null);
 
   const reset = (name = start) => {
     setBoard(START[name]());
+    setPinned(null);
     setGen(0);
     setWrong(0);
   };
@@ -182,17 +133,38 @@ export function RunFigure() {
       ctx.fillRect((i % SIZE) * cell + pad, Math.floor(i / SIZE) * cell + pad, cell - 2 * pad, cell - 2 * pad);
     }
     if (focus !== null) {
+      // solid when pinned or pointed at, dashed while it is just following the changes
+      const chosen = hover !== null || pinned !== null;
       ctx.strokeStyle = `rgba(${teal}, 1)`;
-      ctx.lineWidth = Math.max(1.5, cell / 7);
+      ctx.lineWidth = Math.max(1.5, cell / (chosen ? 5 : 7));
+      ctx.setLineDash(chosen ? [] : [cell * 0.5, cell * 0.35]);
       const fr = Math.floor(focus / SIZE), fc = focus % SIZE;
       ctx.strokeRect((fc - 1) * cell, (fr - 1) * cell, 3 * cell, 3 * cell);
+      ctx.setLineDash([]);
+      if (pinned !== null) {
+        const pr = Math.floor(pinned / SIZE), pc = pinned % SIZE;
+        ctx.fillStyle = `rgba(${teal}, 1)`;
+        ctx.beginPath();
+        ctx.arc((pc + 0.5) * cell, (pr - 1) * cell, Math.max(2, cell / 4), 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
   });
 
-  const onMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
+  const cellAt = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     const c = Math.floor(((e.clientX - r.left) / r.width) * SIZE), row = Math.floor(((e.clientY - r.top) / r.height) * SIZE);
-    if (c >= 0 && c < SIZE && row >= 0 && row < SIZE) setHover(row * SIZE + c);
+    return c >= 0 && c < SIZE && row >= 0 && row < SIZE ? row * SIZE + c : null;
+  };
+  const onMove = (e: React.MouseEvent<HTMLCanvasElement>) => setHover(cellAt(e));
+  // clicking pins the box to a cell and stops the clock, so that cell at that generation can be read
+  // in the layers and the diagram; clicking the pinned cell again lets the box follow the changes
+  const onClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const k = cellAt(e);
+    if (k === null) return;
+    if (k === pinned) { setPinned(null); return; }
+    setPinned(k);
+    setPlaying(false);
   };
 
   // the focus cell, layer by layer
@@ -222,6 +194,7 @@ export function RunFigure() {
       title="A 25-weight network running Life"
       controls={
         <>
+          {modeSeg}
           <Seg label="Start" value={start} onChange={v => { setStart(v); reset(v); }} options={Object.keys(START).map(k => ({ value: k, label: k }))} />
           <Seg label="Seed" value={netIdx} onChange={v => setNetIdx(v)} options={NETS.map((n, i) => ({ value: i, label: String(n.seed) }))} />
         </>
@@ -236,16 +209,16 @@ export function RunFigure() {
           </p>
           <p>
             {"Nothing here is a recording. Every frame is the network's own output, computed in your browser "}
-            {"from the 25 numbers on the right, and checked against Life computed directly. The text on the "}
-            {"right is the prompt a language model gets in the weight-reading test, word for word."}
+            {"from the 25 numbers on the right, and checked against Life computed directly. The diagram holds "}
+            {"exactly the numbers a language model is given as printed text in the weight-reading test."}
           </p>
         </>
       }
       caption={
         <>
           {"Left: the network running Life from its own weights, live in your browser, with what each layer "}
-          {"outputs at every cell this step. Hover the board to follow one cell through the layers. Right: what "}
-          {"a language model is given when it has to work out the rule, the same network as printed numbers. "}
+          {"outputs at every cell this step. Hover the board, or click a cell to pin it, to follow one cell through the layers. Right: the "}
+          {"whole network, one edge per weight, lit up for that cell; hover an edge to read its weight. "}
           {"Switch seeds: the numbers change, the two counting units don't."}
         </>
       }
@@ -258,6 +231,8 @@ export function RunFigure() {
           aria-label="game of life board run by the network"
           onMouseMove={onMove}
           onMouseLeave={() => setHover(null)}
+          onClick={onClick}
+          style={{ cursor: "pointer" }}
         />
         <div className={s.stats}>
           <Btn onClick={() => setPlaying(p => !p)}>{playing ? "Pause" : "Play"}</Btn>
@@ -267,6 +242,17 @@ export function RunFigure() {
           <Readout label="alive" value={board.reduce((a, v) => a + v, 0)} />
           <Readout label="cells wrong" value={wrong} />
         </div>
+        <p className={l.pinNote}>
+          {pinned !== null
+            ? `Pinned to cell (${Math.floor(pinned / SIZE)}, ${pinned % SIZE}) at generation ${gen}. Press Next or Play to watch that same cell move on, or click it again to unpin.`
+            : "The box is the 3×3 neighbourhood the network reads for one cell. It follows the first cell that changes each generation; click any cell to pin it there."}
+          {pinned !== null && (
+            <>
+              {" "}
+              <button type="button" className={l.unpin} onClick={() => setPinned(null)}>Unpin</button>
+            </>
+          )}
+        </p>
         <div className={s.legend}>
           <span><i style={{ background: "var(--ink-strong)" }} />alive, stays alive</span>
           <span><i style={{ background: "var(--ink-strong)", opacity: 0.4 }} />alive, about to die</span>
@@ -290,12 +276,7 @@ export function RunFigure() {
       </Pane>
 
       <Pane label="What the model is given">
-        <div className={l.stream} aria-label="the prompt a language model gets, scrolling">
-          <pre className={`${l.streamText}${playing && !quiet ? ` ${l.flowing}` : ""}`}>
-            {text}
-            {playing && !quiet ? text : null}
-          </pre>
-        </div>
+        <NetDiagram net={net} roles={info.roles} x={nbr} fc={fc} maxL1={maxL1} maxL2={maxL2} />
         <div className={l.sizeBar} aria-hidden>
           {sizes.map(z => (
             <i key={z.label} className={l[z.tone]} style={{ flexGrow: z.n }} />
@@ -305,11 +286,35 @@ export function RunFigure() {
           {sizes.map(z => <Readout key={z.label} label={z.label} value={z.n} />)}
         </div>
         <p className={s.note}>
-          {"25 numbers. Nothing in them is labelled as a neighbour count, a birth or a death. One column of "}
-          {"W1 has eight equal positive weights and a zero in the middle, which is the crowding check; the "}
-          {"other has eight equal negative weights, which is the company check."}
+          {"25 numbers: 21 edges and 4 biases. Nothing in them is labelled as a neighbour count, a birth or a "}
+          {"death. One first-layer unit takes eight equal positive weights from the neighbours and nothing from "}
+          {"the cell itself, which is the crowding check; the other takes equal negative weights from all of "}
+          {"them, which is the company check. A language model gets these same numbers as printed text."}
         </p>
       </Pane>
     </Figure>
   );
+}
+
+// Figure 1 has three views of the same 25-weight network: running Life from its finished weights,
+// those weights being found by training, and a separate predictor guessing a board's fate before
+// it plays out.
+export type Mode = "run" | "train" | "predict";
+export function RunFigure() {
+  const [mode, setMode] = useState<Mode>("run");
+  const modeSeg = (
+    <Seg
+      label="Show"
+      value={mode}
+      onChange={setMode}
+      options={[
+        { value: "run", label: "run it" },
+        { value: "train", label: "train it" },
+        { value: "predict", label: "predict the end" },
+      ]}
+    />
+  );
+  if (mode === "train") return <TrainMode modeSeg={modeSeg} />;
+  if (mode === "predict") return <PredictMode modeSeg={modeSeg} />;
+  return <RunMode modeSeg={modeSeg} />;
 }
