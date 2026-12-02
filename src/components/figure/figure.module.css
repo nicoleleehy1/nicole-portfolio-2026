@@ -352,3 +352,62 @@
   color: var(--faint);
   margin-top: 0.25rem;
 }
+
+/* ---- motion ----------------------------------------------------------- */
+/* Marks that appear as a figure advances, rather than blinking into place.
+   Everything here is opt-in per element and all of it is switched off under
+   prefers-reduced-motion at the bottom of this block. */
+
+@keyframes figPop {
+  from { opacity: 0; transform: scale(0.4); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+/* a mark that has just been added: grows out of its own centre */
+.pop {
+  animation: figPop 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes figFlash {
+  from { opacity: 1; transform: scale(1.9); }
+  to   { opacity: 0; transform: scale(1); }
+}
+
+/* a one-shot ring left behind where something was just picked */
+.flash {
+  animation: figFlash 0.6s ease-out both;
+  transform-box: fill-box;
+  transform-origin: center;
+  pointer-events: none;
+}
+
+@keyframes figDraw { to { stroke-dashoffset: 0; } }
+
+/* a line that draws itself left to right; set --len to its path length */
+.draw {
+  stroke-dasharray: var(--len, 1000);
+  stroke-dashoffset: var(--len, 1000);
+  animation: figDraw 0.9s ease-out both;
+}
+
+@keyframes figBreathe {
+  0%, 100% { opacity: 0.55; }
+  50%      { opacity: 0.12; }
+}
+
+/* the halo on the atom currently being hashed */
+.breathe { animation: figBreathe 1.5s ease-in-out infinite; }
+
+/* bars and dots that slide to a new value instead of jumping */
+.slide { transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .pop, .flash, .draw, .breathe {
+    animation: none;
+  }
+  .draw { stroke-dasharray: none; stroke-dashoffset: 0; }
+  .flash { display: none; }
+  .slide { transition: none; }
+}

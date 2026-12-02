@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
+import { useFirstView } from "./motion";
 import s from "./figure.module.css";
 
 // Shared frame for the interactive figures in my posts: a bordered panel with a title and its controls
@@ -15,6 +16,7 @@ export function Figure({
   children,
   wideLeft,
   stack,
+  onFirstView,
 }: {
   n: number;
   title: string;
@@ -26,10 +28,15 @@ export function Figure({
   wideLeft?: boolean;
   // puts the panes one above the other instead of side by side
   stack?: boolean;
+  // runs once when the figure is first scrolled into view, so a figure that
+  // has something to play can start on its own
+  onFirstView?: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  const box = useRef<HTMLElement | null>(null);
+  useFirstView(box, () => onFirstView?.());
   return (
-    <figure className={s.fig}>
+    <figure className={s.fig} ref={box}>
       <div className={s.panel}>
         <div className={s.head}>
           <h4 className={s.title}>{title}</h4>
