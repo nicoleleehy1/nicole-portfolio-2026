@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Btn, Figure, Pane, Readout, Seg, figStyles as s } from "@/components/figure/figure";
+import { usePulse, useTween, useTweenAll } from "@/components/figure/motion";
 import { makePool, r2, replay, rng, shuffle, topDecile, type Policy } from "./sim";
 
 const ROUNDS = 5;
@@ -64,14 +65,24 @@ export function SelectionFigure() {
   }, [playing]);
 
   const arm = sim.arms[policy];
-  const picked = arm.rounds.slice(0, round).flatMap((r, i) => r.picks.map(p => ({ i: p, round: i + 1 })));
-  const pickedSet = new Map(picked.map(p => [p.i, p.round]));
+  const picked = arm.rounds
+    .slice(0, round)
+    .flatMap((r, i) => r.picks.map((p, k) => ({ i: p, round: i + 1, k })));
+  const pickedSet = new Map(picked.map(p => [p.i, p]));
   const found = arm.rounds.slice(0, round).reduce((a, r) => a + r.hits, 0);
   const maxTotal = Math.max(...POLICIES.map(p => sim.arms[p.value].total));
+
+  // the counter counts up, and the final-score bars grow when the campaign changes
+  const foundShown = Math.round(useTween(found, 520));
+  const totals = useMemo(() => POLICIES.map(p => sim.arms[p.value].total), [sim]);
+  const totalsShown = useTweenAll(totals, 560);
+  // a kick on the whole pool each time a round lands
+  usePulse(round);
 
   return (
     <Figure
       n={1}
+      onFirstView={() => { setRound(0); setPlaying(true); }}
       title="Five rounds of picking eight compounds"
       controls={
         <>
@@ -114,16 +125,39 @@ export function SelectionFigure() {
             const pr = pickedSet.get(i);
             const init = sim.start.includes(i);
             if (pr) {
+              // the eight picks of the newest round arrive in sequence, each leaving a ring behind
+              const fresh = pr.round === round;
+              const delay = { animationDelay: `${pr.k * 45}ms` };
               return (
-                <g key={i}>
-                  <circle cx={q.x} cy={q.y} r={4.5} fill="var(--warm)" opacity={0.25 + 0.15 * pr} />
-                  <circle cx={q.x} cy={q.y} r={2} fill="var(--warm)" />
+                <g key={`p${i}`}>
+                  {fresh && (
+                    <circle
+                      className={s.flash}
+                      style={delay}
+                      cx={q.x}
+                      cy={q.y}
+                      r={6}
+                      fill="none"
+                      stroke="var(--warm)"
+                      strokeWidth={1.2}
+                    />
+                  )}
+                  <circle
+                    className={s.pop}
+                    style={delay}
+                    cx={q.x}
+                    cy={q.y}
+                    r={4.5}
+                    fill="var(--warm)"
+                    opacity={0.25 + 0.15 * pr.round}
+                  />
+                  <circle className={s.pop} style={delay} cx={q.x} cy={q.y} r={2} fill="var(--warm)" />
                   {hit && <circle cx={q.x} cy={q.y} r={6.5} fill="none" stroke="var(--accent)" strokeWidth={1} />}
                 </g>
               );
             }
             return (
-              <g key={i}>
+              <g key={`u${i}`}>
                 <circle cx={q.x} cy={q.y} r={init ? 2.4 : 1.6} fill={init ? "var(--muted)" : "var(--rule)"} />
                 {hit && <circle cx={q.x} cy={q.y} r={5} fill="none" stroke="var(--accent)" strokeWidth={0.8} opacity={0.7} />}
               </g>
@@ -142,7 +176,7 @@ export function SelectionFigure() {
         <div className={s.stats} style={{ marginBottom: "0.9rem" }}>
           <Readout label="round" value={`${round} / ${ROUNDS}`} />
           <Readout label="measurements spent" value={round * BATCH} />
-          <Readout label="found" value={`${found} of ${sim.hitSet.size}`} />
+          <Readout label="found" value={`${foundShown} of ${sim.hitSet.size}`} />
         </div>
         <table className={s.table}>
           <thead>
@@ -154,7 +188,7 @@ export function SelectionFigure() {
             </tr>
           </thead>
           <tbody>
-            {POLICIES.map(p => {
+            {POLICIES.map((p, pi) => {
               const a = sim.arms[p.value];
               const soFar = a.rounds.slice(0, round).reduce((x, r) => x + r.hits, 0);
               return (
@@ -165,7 +199,7 @@ export function SelectionFigure() {
                   <td>
                     <svg viewBox="0 0 100 10" width="70" height="9" style={{ verticalAlign: "-1px" }}>
                       <rect
-                        width={r2((a.total / Math.max(1, maxTotal)) * 100)}
+                        width={r2((totalsShown[pi] / Math.max(1, maxTotal)) * 100)}
                         height="10"
                         fill={p.value === policy ? "var(--warm)" : "var(--rule)"}
                       />

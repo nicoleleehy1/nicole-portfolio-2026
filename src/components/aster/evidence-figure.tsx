@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Figure, Pane, Readout, Seg, figStyles as s } from "@/components/figure/figure";
+import { useTween, useTweenAll } from "@/components/figure/motion";
 import { gauss, makePool, r2, replay, rng, shuffle, topDecile } from "./sim";
 
 const W = 330;
@@ -68,6 +69,17 @@ export function EvidenceFigure() {
   const hi = Math.ceil(Math.max(...vals, 7) * 2) / 2;
   const pos = (v: number) => r2(((v - lo) / (hi - lo)) * (W - 30) + 15);
 
+  // the reported values slide when the noise changes; adding rows settles at once,
+  // because the list is a different length and there is nothing to slide from
+  const reportedY = useMemo(
+    () => sim.donorPts.map(d => r2(H - 20 - ((d.reported - lo) / (hi - lo)) * (H - 40))),
+    [sim, lo, hi],
+  );
+  const reportedShown = useTweenAll(reportedY, 420);
+  const baseShown = useTween(sim.base, 480);
+  const withEvShown = useTween(sim.withEv, 480);
+  const diffShown = useTween(sim.diff, 480);
+
   return (
     <Figure
       n={4}
@@ -132,10 +144,10 @@ export function EvidenceFigure() {
           <line className={s.axis} x1={15} y1={20} x2={15} y2={H - 20} />
           {sim.donorPts.map((d, i) => {
             const x = pos(d.true);
-            const y = r2(H - 20 - ((d.reported - lo) / (hi - lo)) * (H - 40));
+            const y = r2(reportedShown[i] ?? reportedY[i]);
             const yTrue = r2(H - 20 - ((d.true - lo) / (hi - lo)) * (H - 40));
             return (
-              <g key={i}>
+              <g key={i} className={s.pop}>
                 <line x1={x} y1={yTrue} x2={x} y2={y} stroke="var(--warm)" strokeWidth={0.8} opacity={0.5} />
                 <circle cx={x} cy={y} r={2.2} fill="var(--warm)" />
                 <circle cx={x} cy={yTrue} r={1.2} fill="var(--muted)" />
@@ -161,11 +173,11 @@ export function EvidenceFigure() {
 
       <Pane label="Top-decile compounds per 40 picks">
         <div className={s.stats} style={{ marginBottom: "0.8rem" }}>
-          <Readout label="campaign only" value={sim.base.toFixed(2)} />
-          <Readout label="with the extra rows" value={sim.withEv.toFixed(2)} />
+          <Readout label="campaign only" value={baseShown.toFixed(2)} />
+          <Readout label="with the extra rows" value={withEvShown.toFixed(2)} />
           <Readout
             label="difference"
-            value={`${sim.diff >= 0 ? "+" : "−"}${Math.abs(sim.diff).toFixed(2)}`}
+            value={`${diffShown >= 0 ? "+" : "−"}${Math.abs(diffShown).toFixed(2)}`}
           />
         </div>
         <table className={s.table}>

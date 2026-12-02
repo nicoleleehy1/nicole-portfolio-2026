@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Btn, Figure, Pane, Readout, Seg, figStyles as s } from "@/components/figure/figure";
+import { useTween, useTweenAll } from "@/components/figure/motion";
 import { fitRidge, gauss, mae, predict, rng } from "./sim";
 
 const P = 64;                 // substructure bits
@@ -53,14 +54,32 @@ export function RidgeFigure() {
   const top = r2(Math.min(3.2, Math.max(...curves.map(c => c.au)) * 1.12));
   const scale = Math.max(...curves.map(c => Math.max(...[...c.w].map(Math.abs))), 1.6);
   const wmax = r2(Math.max(scale, ...[...data.truth].map(Math.abs)));
-  const path = (key: "tr" | "au") =>
-    curves
-      .map((c, i) => `${i ? "L" : "M"}${r2((i / (ALPHAS.length - 1)) * W)},${r2(H - (Math.min(c[key], top) / top) * H)}`)
-      .join(" ");
+  const path = (key: "tr" | "au") => {
+    const pts = curves.map((c, i) => ({
+      x: r2((i / (ALPHAS.length - 1)) * W),
+      y: r2(H - (Math.min(c[key], top) / top) * H),
+    }));
+    const d = pts.map((q, i) => `${i ? "L" : "M"}${q.x},${q.y}`).join(" ");
+    // the exact polyline length, so the draw-in animation starts fully hidden
+    let len = 0;
+    for (let i = 1; i < pts.length; i++) {
+      len += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+    }
+    return { d, len: r2(len) };
+  };
+
+  // the fitted weights morph as the penalty moves rather than snapping; short,
+  // because holding Play steps the penalty every 110ms
+  const wShown = useTweenAll([...cur.w], 150);
+  const markX = useTween(r2((ai / (ALPHAS.length - 1)) * W), 150);
+  const markY = useTween(r2(H - (Math.min(cur.au, top) / top) * H), 150);
+  const au = path("au");
+  const tr = path("tr");
 
   return (
     <Figure
       n={3}
+      onFirstView={() => setPlaying(true)}
       title="What the penalty does to the weights"
       controls={
         <>
@@ -103,7 +122,8 @@ export function RidgeFigure() {
             const x = (j / P) * W;
             const bw = W / P - 1.5;
             const hT = r2((Math.abs(t) / wmax) * (H / 2 - 4));
-            const hF = r2((Math.abs(cur.w[j]) / wmax) * (H / 2 - 4));
+            const wj = wShown[j] ?? cur.w[j];
+            const hF = r2((Math.abs(wj) / wmax) * (H / 2 - 4));
             return (
               <g key={j}>
                 {t !== 0 && (
@@ -119,7 +139,7 @@ export function RidgeFigure() {
                 )}
                 <rect
                   x={x}
-                  y={cur.w[j] > 0 ? H / 2 - hF : H / 2}
+                  y={wj > 0 ? H / 2 - hF : H / 2}
                   width={bw}
                   height={Math.max(0.6, hF)}
                   fill={t !== 0 ? "var(--accent)" : "var(--warm)"}
@@ -139,19 +159,27 @@ export function RidgeFigure() {
       <Pane label="Error as the penalty changes">
         <svg className={s.chart} viewBox={`0 0 ${W} ${H + 16}`} role="img" aria-label="error against lambda">
           <line className={s.axis} x1={0} y1={H} x2={W} y2={H} />
-          <path d={path("au")} fill="none" stroke="var(--accent)" strokeWidth={1.6} />
-          <path d={path("tr")} fill="none" stroke="var(--muted)" strokeWidth={1.2} strokeDasharray="3 3" />
+          <path
+            key={`au${n}`}
+            className={s.draw}
+            style={{ "--len": au.len } as React.CSSProperties}
+            d={au.d}
+            fill="none"
+            stroke="var(--accent)"
+            strokeWidth={1.6}
+          />
+          <path key={`tr${n}`} d={tr.d} fill="none" stroke="var(--muted)" strokeWidth={1.2} strokeDasharray="3 3" />
           <line
             className={s.axis}
-            x1={(ai / (ALPHAS.length - 1)) * W}
+            x1={r2(markX)}
             y1={0}
-            x2={(ai / (ALPHAS.length - 1)) * W}
+            x2={r2(markX)}
             y2={H}
             stroke="var(--warm)"
           />
           <circle
-            cx={(ai / (ALPHAS.length - 1)) * W}
-            cy={r2(H - (Math.min(cur.au, top) / top) * H)}
+            cx={r2(markX)}
+            cy={r2(markY)}
             r={3}
             fill="var(--warm)"
           />

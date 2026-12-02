@@ -2,12 +2,20 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Btn, Figure, Pane, Readout, Seg, figStyles as s } from "@/components/figure/figure";
+import { useTween } from "@/components/figure/motion";
 import { MOLECULES, ball, fingerprint, neighbours, type Molecule } from "./morgan";
 
 const COLS = 64;
 const CELL = 8;
 
-function MolView({ mol, members, centre, radius }: { mol: Molecule; members: number[]; centre: number | null; radius: number }) {
+function MolView({ mol, members, centre, radius, live }: {
+  mol: Molecule;
+  members: number[];
+  centre: number | null;
+  radius: number;
+  // while the walk is running the halo pulses, so the eye follows the atom being hashed
+  live?: boolean;
+}) {
   const pad = 0.9;
   const xs = mol.atoms.map(a => a.x);
   const ys = mol.atoms.map(a => a.y);
@@ -20,7 +28,12 @@ function MolView({ mol, members, centre, radius }: { mol: Molecule; members: num
   return (
     <svg className={s.mol} viewBox={`${minX} ${minY} ${w} ${h}`} role="img" aria-label={`${mol.name} skeleton`}>
       {centre !== null && (
-        <circle className={s.molHalo} cx={mol.atoms[centre].x} cy={mol.atoms[centre].y} r={0.55 + radius} />
+        <circle
+          className={`${s.molHalo}${live ? ` ${s.breathe}` : ""}`}
+          cx={mol.atoms[centre].x}
+          cy={mol.atoms[centre].y}
+          r={0.55 + radius}
+        />
       )}
       {mol.bonds.map((b, i) => {
         const a1 = mol.atoms[b.a];
@@ -94,10 +107,13 @@ export function FingerprintFigure() {
   for (const e of shown) owners.set(e.bit, [...(owners.get(e.bit) ?? []), e.id]);
   const collisions = [...owners.values()].filter(ids => new Set(ids).size > 1).length;
   const rows = Math.ceil(nBits / COLS);
+  const onShown = Math.round(useTween(owners.size, 380));
+  const collisionsShown = Math.round(useTween(collisions, 380));
 
   return (
     <Figure
       n={2}
+      onFirstView={() => { setStep(0); setPlaying(true); }}
       title="A molecule, hashed into bits"
       controls={
         <>
@@ -148,7 +164,13 @@ export function FingerprintFigure() {
       }
     >
       <Pane label="What is being hashed">
-        <MolView mol={mol} members={members} centre={cur ? cur.atom : null} radius={cur?.radius ?? 0} />
+        <MolView
+          mol={mol}
+          members={members}
+          centre={cur ? cur.atom : null}
+          radius={cur?.radius ?? 0}
+          live={playing}
+        />
         <div className={s.stats}>
           <Readout label="atom" value={cur ? cur.label : "—"} />
           <Readout label="radius" value={cur ? cur.radius : "—"} />
@@ -180,6 +202,7 @@ export function FingerprintFigure() {
           {shown.map(e => (
             <rect
               key={`${e.id}-${e.bit}`}
+              className={s.pop}
               x={(e.bit % COLS) * CELL}
               y={Math.floor(e.bit / COLS) * CELL}
               width={CELL - 1}
@@ -187,11 +210,24 @@ export function FingerprintFigure() {
               fill={e === cur ? "var(--warm)" : "var(--accent)"}
             />
           ))}
+          {cur && (
+            <rect
+              key={`flash-${cur.id}-${cur.bit}`}
+              className={s.flash}
+              x={(cur.bit % COLS) * CELL}
+              y={Math.floor(cur.bit / COLS) * CELL}
+              width={CELL - 1}
+              height={CELL - 1}
+              fill="none"
+              stroke="var(--warm)"
+              strokeWidth={1}
+            />
+          )}
         </svg>
         <div className={s.stats}>
           <Readout label="substructures" value={shown.length} />
-          <Readout label="bits on" value={owners.size} />
-          <Readout label="collisions" value={collisions} />
+          <Readout label="bits on" value={onShown} />
+          <Readout label="collisions" value={collisionsShown} />
           <Readout label="length" value={nBits} />
         </div>
 
