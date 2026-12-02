@@ -40,17 +40,19 @@ export function FormingFigure() {
 
   useEffect(() => {
     if (!playing) return;
-    const id = setInterval(() => {
-      setHead(h => {
-        if (h >= MAX) { setPlaying(false); return MAX; }
-        return Math.min(MAX, h + 250);
-      });
-    }, quiet ? 120 : 45);
+    const id = setInterval(() => setHead(h => Math.min(MAX, h + 250)), quiet ? 120 : 45);
     return () => clearInterval(id);
   }, [playing, quiet]);
+  useEffect(() => {
+    if (!playing || head < MAX) return;
+    const id = requestAnimationFrame(() => setPlaying(false));
+    return () => cancelAnimationFrame(id);
+  }, [playing, head]);
 
-  const pts = run.track.filter(t => t[0] <= head);
-  const now = pts.at(-1)!;
+  // a replay starts the playhead at 0, before the first checkpoint, so always keep the first one
+  const shown = run.track.filter(t => t[0] <= head);
+  const pts = shown.length ? shown : run.track.slice(0, 1);
+  const now = pts[pts.length - 1];
   const line = (f: (t: readonly number[]) => number) => pts.map((t, i) => `${i ? "L" : "M"}${r2(x(t[0]))},${r2(f(t))}`).join("");
   const replay = (i = sel) => { setSel(i); setHead(0); setPlaying(true); };
 
