@@ -1810,18 +1810,20 @@ html:has(.peek[open]) { overflow: hidden; }
   color: var(--faint);
   margin-bottom: 0.9rem;
 }
-.post-tree li { position: relative; padding-left: 1.3rem; }
-.post-tree li + li { margin-top: 0.45rem; }
+/* the li carries the same small mono type as its link, so wrapped titles sit tight and the corner
+   mark lines up with the first line instead of floating above it */
+.post-tree li { position: relative; padding-left: 1.3rem; font: 400 0.74rem/1.45 var(--mono); }
+.post-tree li + li { margin-top: 0.3rem; }
 .post-tree li::before {
   content: "\2514";
   position: absolute;
   left: 0.15rem;
-  top: -0.05rem;
-  font: 400 0.72rem/1.6 var(--mono);
+  top: -0.1rem;
+  font: 400 0.72rem/1.45 var(--mono);
   color: var(--faint);
 }
 .post-tree :is(a, button) {
-  font: 400 0.74rem/1.6 var(--mono);
+  font: 400 0.74rem/1.45 var(--mono);
   color: var(--muted);
   text-decoration: none;
   background: none;
