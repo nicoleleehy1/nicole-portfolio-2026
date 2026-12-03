@@ -76,7 +76,7 @@ export function FateFigure() {
 
   return (
     <Figure
-      n={6}
+      n={5}
       onFirstView={() => { setGrown(false); requestAnimationFrame(() => setGrown(true)); }}
       title="Asking for the fate instead of the next frame"
       controls={

@@ -7,7 +7,6 @@ import { rgbOf, useCanvas } from "./canvas";
 import { DATA } from "./data";
 import { LIFE, forward, lifeStep, placed, relu, rng, toNet } from "./net";
 import { NetDiagram, runLayers } from "./net-diagram";
-import { PredictMode } from "./predict-mode";
 import { TrainMode } from "./train-mode";
 import l from "./life.module.css";
 
@@ -296,10 +295,9 @@ function RunMode({ modeSeg }: { modeSeg: ReactNode }) {
   );
 }
 
-// Figure 1 has three views of the same 25-weight network: running Life from its finished weights,
-// those weights being found by training, and a separate predictor guessing a board's fate before
-// it plays out.
-export type Mode = "run" | "train" | "predict";
+// Figure 1 has two views of the same 25-weight network: running Life from its finished weights,
+// and those weights being found by training.
+export type Mode = "run" | "train";
 export function RunFigure() {
   const [mode, setMode] = useState<Mode>("run");
   const modeSeg = (
@@ -310,11 +308,9 @@ export function RunFigure() {
       options={[
         { value: "run", label: "run it" },
         { value: "train", label: "train it" },
-        { value: "predict", label: "predict the end" },
       ]}
     />
   );
   if (mode === "train") return <TrainMode modeSeg={modeSeg} />;
-  if (mode === "predict") return <PredictMode modeSeg={modeSeg} />;
   return <RunMode modeSeg={modeSeg} />;
 }

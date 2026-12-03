@@ -71,7 +71,7 @@ export function LadderFigure() {
 
   return (
     <Figure
-      n={8}
+      n={6}
       wideLeft
       onFirstView={() => { setShown(false); requestAnimationFrame(() => setShown(true)); }}
       title="Which rule is this? Asked from the weights alone"
