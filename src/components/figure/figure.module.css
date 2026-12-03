@@ -1,15 +1,10 @@
-/* Interactive figures for the Aster post. The panel breaks out of the 680px reading column so the
-   figure has room, and everything is drawn with the site's own tokens so light mode comes free. */
+/* Interactive figures for the blog posts. A figure sits in the reading column at its full width,
+   and everything is drawn with the site's own tokens so light mode comes free. */
 
 .fig {
-  /* a figure is about a third wider than the reading column and centred on it, sticking out the
-     same amount on both sides */
-  width: calc(100% * 1.32);
-  max-width: calc(100vw - 3rem);
-  margin: 3rem 0 3rem calc(100% * -0.16);
-}
-@media (max-width: 900px) {
-  .fig { width: 100%; margin-left: 0; }
+  /* a figure is exactly as wide as the reading column */
+  width: 100%;
+  margin: 3rem 0;
 }
 .panel {
   border: 1px solid var(--rule);

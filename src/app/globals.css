@@ -1746,9 +1746,9 @@ html:has(.peek[open]) { overflow: hidden; }
    full screen width; header over a full-width hairline, then a sticky left rail (title, contents,
    reading progress, share) beside a centred reading column. Body text in Inter, serif titles. */
 .blog-post.scrim {
-  --rail: clamp(13rem, 20vw, 17rem);
-  --post-col: 680px;
-  --post-gap: clamp(2rem, 5vw, 5rem);
+  --rail: clamp(11rem, 15vw, 14rem);
+  --post-col: 760px;
+  --post-gap: clamp(1.5rem, 3vw, 3rem);
   width: 100vw;
   margin-inline: 0;
   left: 50%;
