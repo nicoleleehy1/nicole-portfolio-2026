@@ -1,9 +1,9 @@
 ---
-title: "what a 25-weight network learns about the game of life, and what it can't."
+title: "life in 25 weights"
 date: 2026-11-30
-summary: "I trained tiny networks on Conway's Game of Life, opened them up, and asked language models to read them back. The rule fits in 25 weights and the networks find a cleaner version of it than the textbook one, but finding it is luck, predicting where a board ends up is out of reach, and reading the weights stops working somewhere past a thousand of them."
+summary: "Training tiny networks on Conway's Game of Life"
 kind: "Research"
-cover: "automaton"
+cover: "moon"
 draft: true
 ---
 
@@ -11,11 +11,8 @@ import { RunFigure } from "@/components/life-research/run-figure";
 import { All512Figure } from "@/components/life-research/all512-figure";
 import { OddsFigure } from "@/components/life-research/odds-figure";
 import { FormingFigure } from "@/components/life-research/forming-figure";
-import { HighLifeFigure } from "@/components/life-research/highlife-figure";
 import { FateFigure } from "@/components/life-research/fate-figure";
-import { DisguiseFigure } from "@/components/life-research/disguise-figure";
 import { LadderFigure } from "@/components/life-research/ladder-figure";
-import { Scoreboard } from "@/components/life-research/scoreboard";
 
 Most interpretability work has a problem at the bottom of it: you rarely know what the right answer is. You find a feature or a circuit, and then you argue that it's real.
 
@@ -74,8 +71,6 @@ The rule fits in 25 weights. Gradient descent usually doesn't find it there.
 
 At minimal width 3 of 16 runs come out exact. Adding filters helps steadily: 6 of 16 at 53 weights, 11 at 85, 13 at 121, and all 16 at 205. Extra room doesn't make the circuit bigger, though. The effective rank of the hidden layer stays between 1.1 and 2.3 while the width goes from 2 to 32; wider networks carry one to four clean counters and fill the rest with noise. The room seems to help the search rather than the solution.
 
-Training density matters less than I expected. Fixing every training board at one density instead of mixing gives 3 of 16 at 0.38, 1 at 0.2, and none at 0.3, 0.5 or 0.7. Around 0.38 is where the most cells sit near the two, three and four neighbour boundaries, the cases the rule actually has to separate.
-
 The activation matters most. A [2026 paper](https://arxiv.org/pdf/2606.23587) claims the minimal network learns Life almost every time if relu is swapped for a learnable degree-2 polynomial. I reran their comparison on my setup with ten activations and sixteen seeds each, and the headline holds: 15 of 16 for the polynomial against 3 of 16 for relu. The two ends of their ranking agree with mine. The middle doesn't. prelu and the signed square root do much worse here, relu and sigmoid slightly better. I think that's the training loop rather than the activations: theirs loops over a fixed set of boards and mine draws fresh soup every step, which is also why my relu reaches 3 of 16 where they report 0.
 
 ## The counter comes before the rule
@@ -86,17 +81,6 @@ If the counting units are the mechanism, they should show up before the network 
 <FormingFigure />
 
 Seven runs end up exact, between steps 4,000 and 8,750. In six of them a clean counter appeared first, by 250 to 3,000 steps. Seed 910 is the exception that keeps this honest: it gets all 512 right at step 6,000 with no unit ever cleaner than a spread of 0.21. And seed 903 formed a clean counter and never became exact. So a clean counter is the usual route, but it is neither necessary nor sufficient.
-
-## Does the counter carry over?
-
-A counter for Life should be useful for other rules built on the same count. HighLife (B36/S23) is Life plus one extra birth, a dead cell with six neighbours. I froze the first layer of a converged Life network, retrained the rest on HighLife, and compared that to a random frozen first layer and to training from scratch.
-
-<div id="fig-highlife" style={{ scrollMarginTop: "2rem" }} />
-<HighLifeFigure />
-
-Measured on random boards, the frozen Life counter looked about as good as training from scratch (median cell error 0.040 against 0.035) and far better than random filters (0.151). Scoring on all 512 shows what that number hides. Seven of the eight frozen-counter runs get every one of the 484 shared neighbourhoods right and answer every one of the 28 new cases exactly as Life would. The counter carries over whole, and the head on top of it can't carve out a second birth band at this width.
-
-It isn't that a count is the wrong feature. A frozen exact counter at sixteen thresholds with a wider head learns HighLife in all eight runs. That shows a count is enough given room, but training from scratch also gets 8 of 8 at that width, so it doesn't separate the count from the width.
 
 ## Asking for the fate instead of the next frame
 
@@ -119,20 +103,15 @@ If density is the only thing the predictor reads, the fair test is to take densi
 
 On 2,618 held-out pairs, the route 4 predictor scores 0.506, and 0.500 exactly on the one-cell moves. That's the route 4 result made exact. I then trained two new convolutional scorers on the pairs. One learns the comparison directly. The other also has to predict what the board looks like 1, 2 and 4 generations later, on the idea that knowing how a board evolves might help it tell which will last. It did help, a little: 0.566 and 0.558 over two seeds, against 0.536 and 0.529 for the direct scorer. But a logistic regression on the same nineteen hand features, trained on the same pairs, scores 0.560. Everything lands between 0.52 and 0.57. From the starting board alone, which of two same-density boards lasts longer is barely predictable by any of these models.
 
-The new models do rank the r-pentomino above most of its one-cell moves (0.61 to 0.83, where the route 4 models score 0.30 and 0.32), but that test is lopsided: the r-pentomino outlasts 24 of its 25 decided moves, so always picking it would score 0.96, and none of them gets there. Swapping the model's activations in the region where the two boards first diverge moves its answer toward the other board in 292 of 300 pairs, against 125 for a random region. That shows it looks in the right place, which a convolutional network nearly always will, not that it has learned more than the hand features have.
-
 ## Can a language model read the weights?
 
 The last part asks the question from the other side. The trained networks are small, and every one of them has an exact answer that can be computed from it. So: given only the printed weights, can a language model tell what a network does?
 
 This came out of the [weight-space programming](https://rikiyat.github.io/blog/weight-space-programming/) post, where a frontier model recognised which game a policy network played from its raw weights. Here the setup is a separate, controlled benchmark rather than a replication. I trained a zoo of networks on six Life-like rules (B3/S23, B2/S, B23/S, B34/S34, B3/S12345, B3/S012345678), kept only the ones exact on all 512 neighbourhoods after rounding to three decimals, and asked which rule each one runs. Chance is 1 in 6.
 
-The first problem is that a counting network is easy to recognise by shape. Eight equal neighbour weights and a zero centre is a giveaway. So every network in the main questions is disguised first.
+The first problem is that a counting network is easy to recognise by shape. Eight equal neighbour weights and a zero centre is a giveaway. So every network in the main questions is disguised first: each hidden unit's incoming weights are multiplied by a random number between 0.2 and 5 and its outgoing weights divided by the same number (a scaled relu is the relu of the scaled input, so nothing changes), and then the units are shuffled. The network computes exactly the same thing, but the equal weights are no longer equal.
 
-<div id="fig-disguise" style={{ scrollMarginTop: "2rem" }} />
-<DisguiseFigure />
-
-On the smallest networks the models did well. Haiku 5.5 named the rule for 11 of 11 networks of 53 weights, ran a board forward a step from the weights at 99.6% of cells, predicted 10 of 12 fates after twenty generations from the weights against 12 of 12 with the rule written in English, and wrote correct weights by hand for Life (25 weights), B34/S34 (53) and HighLife (121). Baselines trained on the weight vectors themselves score at or below chance, so the rule isn't readable off the overall shape of the numbers. The English-rule control matters here: it separates failing to read weights from failing to simulate Life.
+On the smallest networks the models did well. Haiku 5.5 named the rule for 11 of 11 networks of 53 weights, ran a board forward a step from the weights at 99.6% of cells, predicted 10 of 12 fates after twenty generations from the weights against 12 of 12 with the rule written in English, and wrote correct weights by hand for Life (25 weights), B34/S34 (53) and HighLife, Life plus a birth at six neighbours (121). Baselines trained on the weight vectors themselves score at or below chance, so the rule isn't readable off the overall shape of the numbers. The English-rule control matters here: it separates failing to read weights from failing to simulate Life.
 
 Reading the answers, Haiku isn't reading the network so much as running it. It picks neighbourhoods, works through the network layer by layer, and rules options out. That works until the arithmetic doesn't fit, so I walked the same question up a ladder of sizes.
 
@@ -145,16 +124,11 @@ At 2,753 weights I ran two frontier models on three of the networks with the sam
 
 How Astra got there is the part I can't settle. Each answer says it evaluated all 512 neighbourhoods in Python and prints the code. No tools were offered and the response contains only a final text answer, so the code is what Astra reported, not something I can see it run. For scale, doing that evaluation by hand is around a million multiply-adds. Three cases per model is also not a rate.
 
-All of stage 4 cost $19.50 on OpenRouter, almost half of it on Fable's long answers.
-
 ## Limits
 
-These are very small networks. The largest here has 17,425 weights, and the biggest question anyone asked about them was which of six rules they run. The one-step results are exhaustive, but everything about training is sixteen seeds or fewer, and the HighLife and checkpoint comparisons are eight and twelve runs. The fate experiments use 16×16 boards and a 300-generation cap, and the cap is a floor on a board's lifespan, not its value. The frontier-model comparison is three networks per model at one size, and I didn't run the largest networks on frontier models at all.
+These are very small networks. The largest here has 17,425 weights, and the biggest question anyone asked about them was which of six rules they run. The one-step results are exhaustive, but everything about training is sixteen seeds or fewer, and the checkpoint comparison is twelve runs. The fate experiments use 16×16 boards and a 300-generation cap, and the cap is a floor on a board's lifespan, not its value. The frontier-model comparison is three networks per model at one size, and I didn't run the largest networks on frontier models at all.
 
 ## Takeaways
-
-<div id="fig-score" style={{ scrollMarginTop: "2rem" }} />
-<Scoreboard />
 
 - **The minimal networks learn a clean, checkable mechanism.** Two units, one per inequality, each an exact function of the neighbour count, verified on every input there is. The learned form, n ≤ 3 and n + c ≥ 3, is tidier than the rule as it's usually written.
 - **Wider networks are correct without being clean.** Every converged network is exact, but past 25 weights most units mix layout into the count, and in a third of them that mixing is load-bearing. Exactness doesn't tell you which function you got.
@@ -167,5 +141,4 @@ These are very small networks. The largest here has 17,425 weights, and the bigg
 - Springer and Kenyon, [It's Hard for Neural Networks to Learn the Game of Life](https://arxiv.org/abs/2009.01398) (2020)
 - Ahmed and Davis, [It's Much Easier ... with the Right Activation Function](https://arxiv.org/pdf/2606.23587) (2026)
 - [Sparks of Weight-Space Programming](https://rikiyat.github.io/blog/weight-space-programming/) (2026)
-- Gray, [Transformers Can Learn Rules They've Never Seen](https://arxiv.org/html/2603.17019v1) (2026)
 - Code, results and every model answer: [nicoleleehy1/neural-network-gameoflife](https://github.com/nicoleleehy1/neural-network-gameoflife)
