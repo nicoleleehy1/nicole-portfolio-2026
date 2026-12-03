@@ -216,9 +216,9 @@ function RunMode({ modeSeg }: { modeSeg: ReactNode }) {
       }
       caption={
         <>
-          {"Left: the network running Life from its own weights, live in your browser, with what each layer "}
-          {"outputs at every cell this step. Hover the board, or click a cell to pin it, to follow one cell through the layers. Right: the "}
-          {"whole network, one edge per weight, lit up for that cell; hover an edge to read its weight. "}
+          {"Left: the network running Life from its own weights, live in your browser. Hover the board, or "}
+          {"click a cell to pin it. Right: the whole network, one edge per weight, lit up for that cell (hover "}
+          {"an edge to read its weight), and under it what each layer outputs at every cell this step. "}
           {"Switch seeds: the numbers change, the two counting units don't."}
         </>
       }
@@ -259,6 +259,18 @@ function RunMode({ modeSeg }: { modeSeg: ReactNode }) {
           <span><i style={{ background: "var(--accent)", opacity: 0.6 }} />about to be born</span>
         </div>
 
+        <div className={l.sizeBar} aria-hidden>
+          {sizes.map(z => (
+            <i key={z.label} className={l[z.tone]} style={{ flexGrow: z.n }} />
+          ))}
+        </div>
+        <div className={s.stats} style={{ marginTop: "0.6rem" }}>
+          {sizes.map(z => <Readout key={z.label} label={z.label} value={z.n} />)}
+        </div>
+      </Pane>
+
+      <Pane label="Inside the network">
+        <NetDiagram net={net} roles={info.roles} x={nbr} fc={fc} maxL1={maxL1} maxL2={maxL2} />
         <div className={l.layers}>
           <LayerMap values={layers.l1[crowd]} max={maxL1[crowd]} label="layer 1 · crowding" note="too many neighbours" focus={focus} />
           <LayerMap values={layers.l1[comp]} max={maxL1[comp]} label="layer 1 · company" note="too few neighbours" focus={focus} />
@@ -274,24 +286,12 @@ function RunMode({ modeSeg }: { modeSeg: ReactNode }) {
           <span>alive next</span><span className={l.traceBar}>{bar(pAlive, 1)}</span><b>{pAlive.toFixed(3)}</b>
         </div>
       </Pane>
-
-      <Pane label="What the model is given">
-        <NetDiagram net={net} roles={info.roles} x={nbr} fc={fc} maxL1={maxL1} maxL2={maxL2} />
-        <div className={l.sizeBar} aria-hidden>
-          {sizes.map(z => (
-            <i key={z.label} className={l[z.tone]} style={{ flexGrow: z.n }} />
-          ))}
-        </div>
-        <div className={s.stats} style={{ marginTop: "0.6rem" }}>
-          {sizes.map(z => <Readout key={z.label} label={z.label} value={z.n} />)}
-        </div>
-        <p className={s.note}>
+      <p className={s.note} style={{ gridColumn: "1 / -1", marginTop: 0 }}>
           {"25 numbers: 21 edges and 4 biases. Nothing in them is labelled as a neighbour count, a birth or a "}
           {"death. One first-layer unit takes eight equal positive weights from the neighbours and nothing from "}
           {"the cell itself, which is the crowding check; the other takes equal negative weights from all of "}
           {"them, which is the company check. A language model gets these same numbers as printed text."}
         </p>
-      </Pane>
     </Figure>
   );
 }

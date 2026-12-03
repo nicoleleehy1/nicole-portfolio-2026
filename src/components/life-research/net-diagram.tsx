@@ -33,10 +33,10 @@ export function runLayers(net: Net, b: Uint8Array, size: number): Layers {
 // what they compute for the cell being followed on the board, and hovering a unit shows its bias.
 const POS = ["up-left", "up", "up-right", "left", "the cell itself", "right", "down-left", "down", "down-right"];
 const DW = 420;
-const DH = 380;
+const DH = 300;
 const X = [44, 205, 320, 395];
-const yIn = (i: number) => 26 + i * 41;
-const nodeY = (layer: number, i: number) => (layer === 0 ? yIn(i) : layer === 1 ? (i === 0 ? 120 : 270) : 195);
+const yIn = (i: number) => 16 + i * 32;
+const nodeY = (layer: number, i: number) => (layer === 0 ? yIn(i) : layer === 1 ? (i === 0 ? 92 : 214) : 153);
 type Edge = { id: string; x1: number; y1: number; x2: number; y2: number; w: number; label: string };
 type Hover = { kind: "edge"; e: Edge } | { kind: "node"; label: string; value: string } | null;
 
@@ -66,7 +66,7 @@ export function NetDiagram({ net, roles, x, fc, maxL1, maxL2 }: { net: Net; role
 
   return (
     <div>
-      <svg className={s.chart} viewBox={`0 0 ${DW} ${DH}`} role="img" aria-label="the network's 25 weights as a diagram">
+      <svg className={s.chart} style={{ maxWidth: "88%", margin: "0 auto" }} viewBox={`0 0 ${DW} ${DH}`} role="img" aria-label="the network's 25 weights as a diagram">
         {edges.map(e => (
           <g key={e.id} onMouseEnter={() => setHover({ kind: "edge", e })} onMouseLeave={() => setHover(null)}>
             <line
