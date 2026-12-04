@@ -638,11 +638,28 @@ a.hero-button:hover {
   font-size: 0.95rem;
   color: var(--muted);
 }
-/* entry titles (company | role) in the same face as the row descriptions */
+/* experience, awards and project pages read in the same sans as the blog post body text; page titles and
+   project names stay serif, and the small mono labels and dates stay mono */
+.xp-page,
+.list,
+.proj {
+  font-family: var(--grotesk);
+  letter-spacing: -0.011em;
+}
+.list :is(.list-title, .list-sep, .list-subtitle),
+.proj :is(.proj-sub, .proj-body, .proj-meta, .proj-notion h2, .proj-notion h3, .proj-notion h4),
+.sc-collage .sc-collage-tag {
+  font-family: var(--grotesk);
+}
+.proj .proj-sub { font-style: normal; }
+/* linked award names read like the plain ones (white in dark mode, near-black in light), keeping the soft
+   underline; hover turns them the accent blue */
+.list-title .link { color: var(--ink-strong); text-decoration-color: rgba(var(--hi), 0.3); }
+.list-title .link:hover { color: var(--accent); text-decoration-color: var(--accent); text-shadow: none; }
 .xp-title .entry-role,
 .xp-title .xp-sep,
 .xp-title .xp-co {
-  font-family: var(--serif);
+  font-family: var(--grotesk);
 }
 /* the company name links to its site: same look as the plain names, with a soft teal underline */
 .xp-co-link {
