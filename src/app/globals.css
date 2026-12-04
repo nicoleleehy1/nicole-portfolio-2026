@@ -1415,6 +1415,8 @@ html:has(.peek[open]) { overflow: hidden; }
 .pg-section :is(.pg-nav-item, .pg-notes-title, .pg-notes-body h3) {
   font-family: var(--serif);
 }
+/* each experiment's notes (premise, rules, initial thoughts) read in the same sans as the blog post body text */
+.pg-section .pg-notes-body { font-family: var(--grotesk); letter-spacing: -0.011em; }
 .pg-intro { max-width: 40rem; margin-bottom: 1.75rem; font-size: 0.92rem; }
 /* intro on the left, experiment switcher on the right of the same line */
 .pg-header {
@@ -1440,15 +1442,15 @@ html:has(.peek[open]) { overflow: hidden; }
   width: 2rem;
   height: 2rem;
   padding: 0;
-  border: 1px solid var(--rule);
+  border: 0;
   background: none;
   color: var(--muted);
   cursor: pointer;
-  transition: border-color 0.12s ease, color 0.12s ease, background 0.12s ease;
+  transition: color 0.12s ease;
 }
 .pg-nav-btn svg { width: 0.95rem; height: 0.95rem; display: block; }
 .pg-nav-btn:hover,
-.pg-nav-btn.active { color: var(--ink-strong); border-color: var(--edge); background: rgba(var(--glow), 0.06); }
+.pg-nav-btn.active { color: var(--ink-strong); }
 .pg-nav-menu {
   position: absolute;
   top: calc(100% + 6px);
@@ -1485,6 +1487,17 @@ html:has(.peek[open]) { overflow: hidden; }
   display: grid;
   grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
   gap: clamp(1.25rem, 3vw, 2.5rem);
+}
+/* wide screens: the playground breaks out of the 880px page column; the experiment keeps its old size and
+   only the notes column gets the extra width */
+@media (min-width: 901px) {
+  .pg-section.scrim {
+    width: min(980px, 100vw);
+    margin-inline: 0;
+    left: 50%;
+    translate: -50% 0;
+  }
+  .pg-layout { grid-template-columns: minmax(0, 500px) minmax(0, 1fr); }
 }
 @media (max-width: 900px) {
   .pg-layout { grid-template-columns: minmax(0, 1fr); }
