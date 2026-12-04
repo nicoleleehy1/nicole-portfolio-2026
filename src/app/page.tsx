@@ -21,8 +21,7 @@ export default function HomePage() {
           <a href="https://hkses.edb.gov.hk/en/index.html" target="_blank" rel="noreferrer" className="link">
             hkses scholar.
           </a>
-          i&apos;m broadly interested in applying computation to understand complex systems, and recently
-          exploring mech interp and protein ml!
+          {" "}i&apos;m broadly interested in applying computation to understand complex systems, recently exploring mech interp + protein ml!
         </p>
 
         <p>
