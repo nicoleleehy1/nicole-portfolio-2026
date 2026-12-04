@@ -21,10 +21,10 @@ const hex = (h: string): RGB => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3
 // Dark: the site's neon teal and orange on near-black, with violet, pink and gold to round it out.
 const DARK: Palette = {
   light: false,
-  bg: hex("#02080a"),
-  ink: hex("#dffcff"),
-  muted: hex("#6b9aa0"),
-  a: hex("#7ff3ea"),
+  bg: hex("#0a0a0a"),
+  ink: hex("#ffffff"),
+  muted: hex("#9a9a9a"),
+  a: hex("#8fa9e6"),
   b: hex("#ff9b5e"),
   c: hex("#a98bff"),
   d: hex("#ff7aa8"),
@@ -35,10 +35,10 @@ const DARK: Palette = {
 // and small cells read clearly against the page.
 const LIGHT: Palette = {
   light: true,
-  bg: hex("#fbf4ea"),
-  ink: hex("#2e211b"),
-  muted: hex("#8a7262"),
-  a: hex("#3d8c79"),
+  bg: hex("#ffffff"),
+  ink: hex("#1a1a1a"),
+  muted: hex("#6b6b6b"),
+  a: hex("#3b5998"),
   b: hex("#d0703f"),
   c: hex("#7b63b5"),
   d: hex("#c95a7c"),
