@@ -19,10 +19,10 @@ export default function HomePage() {
           studying electrical engineering &amp; computer science +
           bioengineering, supported as a {" "}
           <a href="https://hkses.edb.gov.hk/en/index.html" target="_blank" rel="noreferrer" className="link">
-            hkses scholar
+            hkses scholar.
           </a>
-          {/* . i&apos;m broadly interested in applying computation to understand complex systems, and recently
-          exploring mechanistic interpretability and compbio! */}
+          i&apos;m broadly interested in applying computation to understand complex systems, and recently
+          exploring mech interp and protein ml!
         </p>
 
         <p>
@@ -33,9 +33,11 @@ export default function HomePage() {
             ucsf&apos;s memory and aging center
           </a>
           . i&apos;ve also built cv pipelines for als patients and ai cell segmentation tools for
-          pathology images. recently, i built <a href="https://aster-ruby.vercel.app" target="_blank" rel="noreferrer" className="link">
+          pathology images. 
+          
+          {/* recently, i built <a href="https://aster-ruby.vercel.app" target="_blank" rel="noreferrer" className="link">
             aster
-          </a>, an ai decision engine predicting compounds drug discovery labs should text next.
+          </a>, an ai decision engine predicting compounds drug discovery labs should text next. */}
         </p>
 
         <p>

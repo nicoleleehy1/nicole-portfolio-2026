@@ -1,16 +1,16 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
-  --bg: #010305;
-  --ink: rgba(223, 252, 255, 0.85);
-  --ink-strong: #dffcff;
-  --muted: #6b9aa0;
-  --faint: rgba(107, 154, 160, 0.6);
-  --accent: #7ff3ea;
-  --warm: #ff9b5e;
+  --bg: #050505;
+  --ink: rgba(255, 255, 255, 0.88);
+  --ink-strong: #ffffff;
+  --muted: #9a9a9a;
+  --faint: rgba(154, 154, 154, 0.6);
+  --accent: #8fa9e6;
+  --warm: #c3d3f7;
   --rule: rgba(var(--glow), 0.16);
   --edge: rgba(var(--glow), 0.28);
-  --panel: rgba(3, 10, 12, 0.94);
+  --panel: rgba(10, 10, 10, 0.94);
   --serif: var(--font-fraunces), Georgia, "Times New Roman", serif;
   --mono: var(--font-plex-mono), ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --grotesk: var(--font-inter), "Helvetica Neue", Arial, sans-serif;
@@ -19,48 +19,48 @@
   /* Container gutter; scrims bleed out by the same amount so text stays aligned */
   --pad: clamp(1rem, 4vw, 2rem);
   /* rgb triplets: veil = the background tint used for scrims and clouds, hi = highest-contrast ink, glow = accent glow */
-  --veil: 1, 3, 5;
+  --veil: 5, 5, 5;
   --hi: 255, 255, 255;
-  --glow: 127, 243, 234;
-  --panel-solid: #02080a;
+  --glow: 143, 169, 230;
+  --panel-solid: #0a0a0a;
   color-scheme: dark;
 }
 
-/* Light mode: cream paper with warm, high-contrast ink. Text is a deep brown-black, secondary text a warm
-   walnut, links and ASCII a deep forest green, highlights a burnt rust, so everything reads clearly on the page. */
+/* Light mode: plain white page, near-black text, gray secondary text, and a muted blue for links and accents
+   with a soft underline. Hover deepens the blue. */
 :root[data-theme="light"] {
-  --bg: #fdf8f2;
-  --ink: rgba(34, 20, 14, 0.9);
-  --ink-strong: #22140e;
-  --muted: #5e4a3f;
-  --faint: rgba(94, 74, 63, 0.78);
-  --accent: #2a5e47;
-  --warm: #a3421b;
-  --rule: rgba(94, 74, 63, 0.24);
-  --edge: rgba(42, 94, 71, 0.5);
-  --panel: rgba(253, 248, 242, 0.97);
-  --panel-solid: #fbf4ea;
-  --veil: 253, 248, 242;
-  --hi: 34, 20, 14;
-  --glow: 42, 94, 71;
+  --bg: #ffffff;
+  --ink: rgba(26, 26, 26, 0.92);
+  --ink-strong: #1a1a1a;
+  --muted: #5c5c5c;
+  --faint: rgba(92, 92, 92, 0.78);
+  --accent: #3b5998;
+  --warm: #213d78;
+  --rule: rgba(0, 0, 0, 0.12);
+  --edge: rgba(59, 89, 152, 0.45);
+  --panel: rgba(255, 255, 255, 0.97);
+  --panel-solid: #f7f8fa;
+  --veil: 255, 255, 255;
+  --hi: 26, 26, 26;
+  --glow: 59, 89, 152;
   color-scheme: light;
 }
-/* the WebGL layer draws its own warm pastel version on paper; the sketch layer sits on it normally instead of
-   screening, with its dark fills dropped and its lines warmed toward honey and rose. The HUD draws nothing in light mode. */
-:root[data-theme="light"] .cell-field .cf-org { mix-blend-mode: normal; filter: url(#cf-pastel) sepia(0.35) saturate(1.5) hue-rotate(-10deg) brightness(0.88); }
+/* the sketch layer sits on the white page normally instead of screening, with its dark fills dropped and its
+   lines turned a quiet neutral gray. The HUD draws nothing in light mode. */
+:root[data-theme="light"] .cell-field .cf-org { mix-blend-mode: normal; filter: url(#cf-pastel) grayscale(1) brightness(0.92); }
+/* dark mode: the field's neon teal is muted and turned toward the site's soft blue */
+:root:not([data-theme="light"]) .cell-field canvas { filter: saturate(0.45) hue-rotate(40deg); }
 :root[data-theme="light"] .hero-text::after { filter: invert(1); }
-/* light mode: the cloud behind the intro becomes a soft sunset glow (peach core, rose, lilac) that keeps fading
-   out into the page toward the sides, with no hard rim */
+/* light mode: the cloud behind the intro is a plain white veil (no color) that fades out into the page toward
+   the sides with no hard rim, so the copy stays clear of the field */
 :root[data-theme="light"] .hero-text::before {
   inset: -9rem -14rem;
   background: radial-gradient(
     ellipse 50% 50% at 50% 48%,
-    rgba(246, 196, 150, 0.55) 0%,
-    rgba(246, 198, 178, 0.45) 22%,
-    rgba(242, 198, 218, 0.32) 45%,
-    rgba(236, 214, 236, 0.18) 68%,
-    rgba(253, 248, 242, 0.06) 86%,
-    rgba(253, 248, 242, 0) 100%
+    rgba(var(--veil), 0.9) 0%,
+    rgba(var(--veil), 0.8) 45%,
+    rgba(var(--veil), 0.4) 75%,
+    rgba(var(--veil), 0) 100%
   );
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
@@ -71,7 +71,7 @@
 @media (max-width: 600px) {
   :root[data-theme="light"] .hero-text::before { inset: -5rem -3rem; }
 }
-/* light mode contrast: no neon glows around dark ink, solid ASCII, and warm panels instead of the dark-mode blues */
+/* light mode contrast: no neon glows around dark ink, solid ASCII, and light gray panels */
 :root[data-theme="light"] .hero-text { text-shadow: 0 0 6px var(--bg), 0 0 16px var(--bg); }
 :root[data-theme="light"] .hero .icon-link { filter: none; }
 :root[data-theme="light"] .hero .icon-link:hover { filter: none; }
@@ -80,17 +80,12 @@
 :root[data-theme="light"] .ascii-cover pre { opacity: 1; font-weight: 500; }
 :root[data-theme="light"] .cover {
   background:
-    linear-gradient(rgba(94, 74, 63, 0.08) 1px, transparent 1px) 0 0 / 12px 12px,
-    linear-gradient(90deg, rgba(94, 74, 63, 0.08) 1px, transparent 1px) 0 0 / 12px 12px,
-    #f3e9dc;
+    linear-gradient(rgba(0, 0, 0, 0.06) 1px, transparent 1px) 0 0 / 12px 12px,
+    linear-gradient(90deg, rgba(0, 0, 0, 0.06) 1px, transparent 1px) 0 0 / 12px 12px,
+    #f4f5f7;
 }
-:root[data-theme="light"] .cell-field.cf-static {
-  background:
-    radial-gradient(60% 50% at 18% 30%, rgba(246, 196, 150, 0.3), transparent 70%),
-    radial-gradient(50% 45% at 85% 75%, rgba(222, 190, 220, 0.3), transparent 70%),
-    var(--bg);
-}
-:root[data-theme="light"] .cf-tune summary:hover { background: #f3e2cf; border-color: var(--warm); color: var(--warm); }
+:root[data-theme="light"] .cell-field.cf-static { background: var(--bg); }
+:root[data-theme="light"] .cf-tune summary:hover { background: #eef2f9; border-color: var(--warm); color: var(--warm); }
 
 html, body {
   background: var(--bg);
@@ -175,8 +170,8 @@ ul, ol {
 /* No WebGL 2: a still, dark field */
 .cell-field.cf-static {
   background:
-    radial-gradient(60% 50% at 18% 30%, rgba(0, 64, 70, 0.22), transparent 70%),
-    radial-gradient(50% 45% at 85% 75%, rgba(10, 30, 110, 0.22), transparent 70%),
+    radial-gradient(60% 50% at 18% 30%, rgba(40, 55, 95, 0.18), transparent 70%),
+    radial-gradient(50% 45% at 85% 75%, rgba(40, 55, 95, 0.14), transparent 70%),
     var(--bg);
 }
 
@@ -418,7 +413,7 @@ ul, ol {
 .prose a {
   color: var(--accent);
   text-decoration: underline;
-  text-decoration-color: rgba(var(--glow), 0.5);
+  text-decoration-color: rgba(var(--glow), 0.4);
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
   transition: color 0.2s ease, text-shadow 0.25s ease, text-decoration-color 0.2s ease;
@@ -427,7 +422,6 @@ ul, ol {
 .prose a:hover {
   color: var(--ink-strong);
   text-decoration-color: rgba(var(--glow), 0.9);
-  text-shadow: 0 0 6px rgba(var(--glow), 0.9), 0 0 14px rgba(var(--glow), 0.6), 0 0 26px rgba(var(--glow), 0.35);
 }
 
 /* Hairline rule */
@@ -462,11 +456,12 @@ ul, ol {
   position: relative;
   isolation: isolate;
   max-width: 38rem;
-  /* same serif as the section pages (Experience etc.) */
-  font-family: var(--serif);
+  /* same sans as the blog post body text */
+  font-family: var(--grotesk);
+  letter-spacing: -0.011em;
   font-size: 0.9rem;
-  /* a slight cyan glow, over a dark halo that keeps the copy legible near drifting cells */
-  text-shadow: 0 0 10px rgba(var(--glow), 0.28), 0 0 6px var(--bg), 0 0 18px var(--bg);
+  /* a dark halo that keeps the copy legible near drifting cells */
+  text-shadow: 0 0 6px var(--bg), 0 0 18px var(--bg);
 }
 .hero-text::before,
 .hero-text::after {
@@ -515,7 +510,8 @@ ul, ol {
   .hero-text::after { inset: -3rem -1.5rem; }
 }
 .hero-name {
-  font-family: inherit;
+  /* the name stays serif, like the page titles */
+  font-family: var(--serif);
   font-weight: 400;
   font-size: clamp(1.9rem, 4.5vw, 2.6rem);
   letter-spacing: 0;
@@ -533,22 +529,24 @@ ul, ol {
   border-radius: 50%;
   object-fit: cover;
 }
-/* "see what i've been up to!" under the intro: same pill as the post buttons */
+/* "see what i've been up to!" under the intro: a plain link; hover gives it a soft highlight and an underline */
 a.hero-button {
   display: inline-block;
-  padding: 0.4rem 0.95rem;
-  border: 1px solid var(--edge);
-  border-radius: 999px;
-  font-family: var(--mono);
-  font-size: 0.78rem;
-  text-decoration: none;
+  padding: 0.05rem 0.2rem;
+  border-radius: 3px;
+  font-family: inherit;
+  font-size: 0.9rem;
   color: var(--accent);
-  transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: background 0.2s ease, text-decoration-color 0.2s ease, color 0.2s ease;
 }
 a.hero-button:hover {
-  color: var(--ink-strong);
-  border-color: var(--accent);
-  background: rgba(var(--glow), 0.08);
+  color: var(--warm);
+  background: rgba(var(--glow), 0.12);
+  text-decoration-color: currentColor;
   text-shadow: none;
 }
 .muted { color: var(--muted); }
@@ -640,11 +638,28 @@ a.hero-button:hover {
   font-size: 0.95rem;
   color: var(--muted);
 }
-/* entry titles (company | role) in the same face as the row descriptions */
+/* experience, awards and project pages read in the same sans as the blog post body text; page titles and
+   project names stay serif, and the small mono labels and dates stay mono */
+.xp-page,
+.list,
+.proj {
+  font-family: var(--grotesk);
+  letter-spacing: -0.011em;
+}
+.list :is(.list-title, .list-sep, .list-subtitle),
+.proj :is(.proj-sub, .proj-body, .proj-meta, .proj-notion h2, .proj-notion h3, .proj-notion h4),
+.sc-collage .sc-collage-tag {
+  font-family: var(--grotesk);
+}
+.proj .proj-sub { font-style: normal; }
+/* linked award names read like the plain ones (white in dark mode, near-black in light), keeping the soft
+   underline; hover turns them the accent blue */
+.list-title .link { color: var(--ink-strong); text-decoration-color: rgba(var(--hi), 0.3); }
+.list-title .link:hover { color: var(--accent); text-decoration-color: var(--accent); text-shadow: none; }
 .xp-title .entry-role,
 .xp-title .xp-sep,
 .xp-title .xp-co {
-  font-family: var(--serif);
+  font-family: var(--grotesk);
 }
 /* the company name links to its site: same look as the plain names, with a soft teal underline */
 .xp-co-link {
@@ -1400,6 +1415,8 @@ html:has(.peek[open]) { overflow: hidden; }
 .pg-section :is(.pg-nav-item, .pg-notes-title, .pg-notes-body h3) {
   font-family: var(--serif);
 }
+/* each experiment's notes (premise, rules, initial thoughts) read in the same sans as the blog post body text */
+.pg-section .pg-notes-body { font-family: var(--grotesk); letter-spacing: -0.011em; }
 .pg-intro { max-width: 40rem; margin-bottom: 1.75rem; font-size: 0.92rem; }
 /* intro on the left, experiment switcher on the right of the same line */
 .pg-header {
@@ -1425,15 +1442,15 @@ html:has(.peek[open]) { overflow: hidden; }
   width: 2rem;
   height: 2rem;
   padding: 0;
-  border: 1px solid var(--rule);
+  border: 0;
   background: none;
   color: var(--muted);
   cursor: pointer;
-  transition: border-color 0.12s ease, color 0.12s ease, background 0.12s ease;
+  transition: color 0.12s ease;
 }
 .pg-nav-btn svg { width: 0.95rem; height: 0.95rem; display: block; }
 .pg-nav-btn:hover,
-.pg-nav-btn.active { color: var(--ink-strong); border-color: var(--edge); background: rgba(var(--glow), 0.06); }
+.pg-nav-btn.active { color: var(--ink-strong); }
 .pg-nav-menu {
   position: absolute;
   top: calc(100% + 6px);
@@ -1470,6 +1487,17 @@ html:has(.peek[open]) { overflow: hidden; }
   display: grid;
   grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
   gap: clamp(1.25rem, 3vw, 2.5rem);
+}
+/* wide screens: the playground breaks out of the 880px page column; the experiment keeps its old size and
+   only the notes column gets the extra width */
+@media (min-width: 901px) {
+  .pg-section.scrim {
+    width: min(980px, 100vw);
+    margin-inline: 0;
+    left: 50%;
+    translate: -50% 0;
+  }
+  .pg-layout { grid-template-columns: minmax(0, 500px) minmax(0, 1fr); }
 }
 @media (max-width: 900px) {
   .pg-layout { grid-template-columns: minmax(0, 1fr); }
