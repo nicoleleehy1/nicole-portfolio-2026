@@ -45,11 +45,13 @@
   --glow: 59, 89, 152;
   color-scheme: light;
 }
-/* the sketch layer sits on the white page normally instead of screening, with its dark fills dropped and its
-   lines turned a quiet neutral gray. The HUD draws nothing in light mode. */
-:root[data-theme="light"] .cell-field .cf-org { mix-blend-mode: normal; filter: url(#cf-pastel) grayscale(1) brightness(0.92); }
-/* dark mode: the field's neon teal is muted and turned toward the site's soft blue */
-:root:not([data-theme="light"]) .cell-field canvas { filter: saturate(0.45) hue-rotate(40deg); }
+/* the WebGL layer draws its own warm pastel version on the page; the sketch layer sits on it normally instead of
+   screening, with its dark fills dropped and its lines warmed toward honey and rose. The HUD draws nothing in light mode. */
+:root[data-theme="light"] .cell-field .cf-org { mix-blend-mode: normal; filter: url(#cf-pastel) sepia(0.35) saturate(1.5) hue-rotate(-10deg) brightness(0.88); }
+/* the cellular field keeps its own colors (neon teal in dark mode, forest green in light), separate from the
+   blue used for text */
+:root { --field-glow: 127, 243, 234; }
+:root[data-theme="light"] { --field-glow: 42, 94, 71; }
 :root[data-theme="light"] .hero-text::after { filter: invert(1); }
 /* light mode: the cloud behind the intro is a plain white veil (no color) that fades out into the page toward
    the sides with no hard rim, so the copy stays clear of the field */
@@ -84,7 +86,12 @@
     linear-gradient(90deg, rgba(0, 0, 0, 0.06) 1px, transparent 1px) 0 0 / 12px 12px,
     #f4f5f7;
 }
-:root[data-theme="light"] .cell-field.cf-static { background: var(--bg); }
+:root[data-theme="light"] .cell-field.cf-static {
+  background:
+    radial-gradient(60% 50% at 18% 30%, rgba(246, 196, 150, 0.3), transparent 70%),
+    radial-gradient(50% 45% at 85% 75%, rgba(222, 190, 220, 0.3), transparent 70%),
+    var(--bg);
+}
 :root[data-theme="light"] .cf-tune summary:hover { background: #eef2f9; border-color: var(--warm); color: var(--warm); }
 
 html, body {
@@ -159,7 +166,7 @@ ul, ol {
   inset: 0;
   opacity: 0;
   transition: opacity 0.9s ease;
-  background: radial-gradient(circle, rgba(var(--glow), 0.28) 1px, transparent 1.6px) 0 0 / 22px 22px;
+  background: radial-gradient(circle, rgba(var(--field-glow), 0.28) 1px, transparent 1.6px) 0 0 / 22px 22px;
   -webkit-mask-image: radial-gradient(ellipse 75% 80% at 50% 50%, transparent 35%, #000 100%);
   mask-image: radial-gradient(ellipse 75% 80% at 50% 50%, transparent 35%, #000 100%);
 }
@@ -170,8 +177,8 @@ ul, ol {
 /* No WebGL 2: a still, dark field */
 .cell-field.cf-static {
   background:
-    radial-gradient(60% 50% at 18% 30%, rgba(40, 55, 95, 0.18), transparent 70%),
-    radial-gradient(50% 45% at 85% 75%, rgba(40, 55, 95, 0.14), transparent 70%),
+    radial-gradient(60% 50% at 18% 30%, rgba(0, 64, 70, 0.22), transparent 70%),
+    radial-gradient(50% 45% at 85% 75%, rgba(10, 30, 110, 0.22), transparent 70%),
     var(--bg);
 }
 
