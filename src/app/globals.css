@@ -456,8 +456,9 @@ ul, ol {
   position: relative;
   isolation: isolate;
   max-width: 38rem;
-  /* same serif as the section pages (Experience etc.) */
-  font-family: var(--serif);
+  /* same sans as the blog post body text */
+  font-family: var(--grotesk);
+  letter-spacing: -0.011em;
   font-size: 0.9rem;
   /* a dark halo that keeps the copy legible near drifting cells */
   text-shadow: 0 0 6px var(--bg), 0 0 18px var(--bg);
@@ -509,7 +510,8 @@ ul, ol {
   .hero-text::after { inset: -3rem -1.5rem; }
 }
 .hero-name {
-  font-family: inherit;
+  /* the name stays serif, like the page titles */
+  font-family: var(--serif);
   font-weight: 400;
   font-size: clamp(1.9rem, 4.5vw, 2.6rem);
   letter-spacing: 0;
@@ -527,22 +529,24 @@ ul, ol {
   border-radius: 50%;
   object-fit: cover;
 }
-/* "see what i've been up to!" under the intro: same pill as the post buttons */
+/* "see what i've been up to!" under the intro: a plain link; hover gives it a soft highlight and an underline */
 a.hero-button {
   display: inline-block;
-  padding: 0.4rem 0.95rem;
-  border: 1px solid var(--edge);
-  border-radius: 999px;
-  font-family: var(--mono);
-  font-size: 0.78rem;
-  text-decoration: none;
+  padding: 0.05rem 0.2rem;
+  border-radius: 3px;
+  font-family: inherit;
+  font-size: 0.9rem;
   color: var(--accent);
-  transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: background 0.2s ease, text-decoration-color 0.2s ease, color 0.2s ease;
 }
 a.hero-button:hover {
-  color: var(--ink-strong);
-  border-color: var(--accent);
-  background: rgba(var(--glow), 0.08);
+  color: var(--warm);
+  background: rgba(var(--glow), 0.12);
+  text-decoration-color: currentColor;
   text-shadow: none;
 }
 .muted { color: var(--muted); }
